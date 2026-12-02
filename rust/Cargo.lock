@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "herdr-talk"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "crossterm",
  "ctrlc",
@@ -863,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "talk-core"
-version = "0.8.5"
+version = "0.8.6"
 dependencies = [
  "ed25519-dalek",
  "fastrand",
