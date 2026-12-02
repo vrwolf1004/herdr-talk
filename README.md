@@ -43,6 +43,8 @@ Recommended: the Python edition. It needs only Python 3 and no downloaded execut
 herdr plugin install vrwolf1004/herdr-talk/python
 ```
 
+The Python edition also needs the local `herdr-dock-grid` link: `herdr plugin link <path-to-herdr-dock-grid>`.
+
 Rust edition (optional, downloads an executable):
 
 ```sh

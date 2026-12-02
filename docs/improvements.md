@@ -3,7 +3,7 @@
 > 2026-11-02: code moved from Python to Rust. Paths below refer to the Python code. See [rust-roadmap.md](rust-roadmap.md).
 
 - Written: 2026-10-22, commit `a15c974` (`git log -1 --format=%h`)
-- Shared dock module: `src/dock_layout.py` is a copy. `load_dock_layout()` (`src/talk.py:37`) uses the installed herdr-dock-grid original first and falls back to this copy. The copy matches the herdr-dock-grid 0.7.1 original (checked with diff).
+- Shared dock module: the copy was removed. `grid_path.py` (`_grid_src()`) finds the linked herdr-dock-grid through `herdr plugin list` and imports `dock_layout` and `herdr_api` from it (Python edition).
 - Task list: [todo.md](todo.md). Items already listed there are linked, not moved.
 - Labels: "confirmed" = seen in the current code. "needs check" = inferred from the code and not run.
 
@@ -11,7 +11,7 @@
 
 - **[Medium] The herdr CLI helper in `talk.py` has no timeout** (confirmed in code; hang not reproduced)
   - Evidence: `src/talk.py:552-557` (`herdr_cli()`, used in `open_chat()` at `:571-572`). `src/herdr_api.py:42` and `:140` have the same gap.
-  - If herdr does not answer, `subprocess.run` waits forever. The call runs only when the chat pane is opened, so the impact is limited to that step. Fix the shared copy in herdr-dock-grid first, then sync it (shared-module rule).
+  - If herdr does not answer, `subprocess.run` waits forever. The call runs only when the chat pane is opened, so the impact is limited to that step. Fix it in herdr-dock-grid only (there is no copy).
 
 - **[Low] Broad `except` picks the plain-terminal path for any error** (needs check)
   - Evidence: `src/talk.py:535` (`except Exception:  # no usable console for prompt_toolkit`)

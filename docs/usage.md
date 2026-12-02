@@ -139,7 +139,7 @@ Run `dock-start` to show a chat block in the shared `herdr-dock` workspace. The 
 - `dock-stop` hides the block and releases its slot.
 - The plugin starts the block on herdr startup as well.
 
-> `herdr-dock-grid` is optional. The plugin allocates its dock pane by the same rules without it.
+> The Python edition requires the linked `herdr-dock-grid` (`herdr plugin link <path>`) and exits with a message if it is missing. The Rust edition does not use it: `dock.rs` implements the same rules itself.
 
 ## 11. Windows GUI
 

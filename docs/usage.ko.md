@@ -133,7 +133,7 @@ bin/herdr-talk run --name my-laptop
 - `dock-stop`은 블록을 숨기고 자리를 놓습니다.
 - herdr 시작 때도 블록이 자동으로 뜹니다.
 
-> `herdr-dock-grid`는 없어도 됩니다. 플러그인이 같은 규칙으로 도크 칸을 잡습니다.
+> Python 판은 링크된 `herdr-dock-grid`가 필수입니다(`herdr plugin link <경로>`). 없으면 안내와 함께 종료합니다. Rust 판은 이를 쓰지 않습니다. `dock.rs`가 같은 규칙을 직접 구현합니다.
 
 ## 11. Windows GUI
 
