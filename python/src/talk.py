@@ -21,6 +21,7 @@ import socket
 import sys
 import threading
 
+import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 from core.names import (  # re-exported: the name rules live in core/names.py
     NAMES_BY_LANGUAGE, clean_text, default_name, peer_name, pick_name, plain_sender, sender_name, squeeze_spaces, unique_name)
 import herdr_api
@@ -45,16 +46,8 @@ from extend.screen import (  # the screen layout and keys: extend/screen.py
 Chat.on_event = staticmethod(print_event)  # no screen yet: the events go to stdout
 
 
-def load_dock_layout():
-    """설치된 herdr-dock-grid 가 있으면 그 원본을, 없으면 이 plugin 의 복사본(src/dock_layout.py)을 쓴다."""
-    grid = herdr_api.installed_plugin_path("herdr-dock-grid")
-    if grid:
-        sys.path.insert(0, os.path.join(grid, "src"))
-    import dock_layout
-    return dock_layout
+import dock_layout as dock
 
-
-dock = load_dock_layout()
 
 from i18n import t
 

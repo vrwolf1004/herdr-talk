@@ -1,5 +1,6 @@
 """The herdr-dock block of the chat: the pane label and the peer count, refreshed while the chat runs."""
 
+import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from core.net import STOP
 from i18n import t
