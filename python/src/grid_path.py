@@ -6,14 +6,18 @@ Import this before herdr_api. herdr_api cannot be used to find the grid, so the 
 import os
 import re
 import subprocess
+import tempfile
 import sys
 
 
 def _grid_src():
     herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
     try:
-        listing = subprocess.run([herdr, "plugin", "list"], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-    except OSError:
+        with tempfile.TemporaryFile() as out:  # 파이프를 쓰면 자식 프로세스가 잡고 있어 제한 시간이 안 지켜진다
+            subprocess.run([herdr, "plugin", "list"], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, timeout=10)
+            out.seek(0)
+            listing = out.read().decode("utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired):
         return None
     for line in listing.splitlines():
         match = re.match(r"^- herdr-dock-grid \(.*\) enabled \[local:(.+)\]$", line.strip())
