@@ -10,3 +10,6 @@ supabase/.temp/
 # Python exe build output (python/build, python/dist)
 python/build/
 python/dist/
+
+herdr-app/mods/*/gpui-kit.d.ts
+herdr-app/mods/*/jsconfig.json
