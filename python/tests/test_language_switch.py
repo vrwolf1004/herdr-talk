@@ -78,6 +78,7 @@ class LanguageTests(unittest.TestCase):
         i18n.set_language("en")
         chat = mock.MagicMock()
         chat.help_open = False
+        chat.quit_asked = False
         typed = [""]
         self.assertTrue(talk.on_key(settings_form.KEY_F3, chat, typed))
         self.assertEqual(i18n.language(), "ko")
@@ -89,10 +90,10 @@ class LanguageTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"msvcrt": fake}), mock.patch.object(talk.os, "name", "nt"):
             self.assertEqual(talk.read_char(), settings_form.KEY_F3)
 
-    def test_the_status_row_hint_names_only_f1_in_every_language(self):
+    def test_the_status_row_hint_names_only_ctrl_h_in_every_language(self):
         for language in ORDER:
             text = i18n._load(language).get("status.help_hint", "")
-            self.assertTrue(text.startswith("F1"), language)
+            self.assertTrue(text.startswith("Ctrl+H"), language)
             self.assertNotIn("F3", text, language)  # F3 still switches the language; the settings screens name it
 
 
@@ -210,11 +211,11 @@ class NoSettingsFolderNoteTests(unittest.TestCase):
 
     def test_the_chat_gets_the_note_without_a_folder_and_not_with_one(self):
         i18n.set_language("en")
-        chat = mock.MagicMock()
+        chat = mock.MagicMock(quit_asked=False)
         with mock.patch.dict(os.environ, {"HERDR_PLUGIN_CONFIG_DIR": ""}):
             screen.on_key(settings_form.KEY_F3, chat, [""])
         chat.emit.assert_called_once_with(Notice("lang.not_saved"))
-        chat = mock.MagicMock()
+        chat = mock.MagicMock(quit_asked=False)
         with mock.patch.dict(os.environ, {"HERDR_PLUGIN_CONFIG_DIR": self.dir}):
             screen.on_key(settings_form.KEY_F3, chat, [""])
         chat.emit.assert_not_called()

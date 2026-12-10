@@ -65,7 +65,7 @@ pub fn help_box() -> Vec<String> {
     let keys = [
         "help.title_send", "help.send", "", "help.commands", "help.name", "help.lang", "help.codes",
         "help.peers", "help.trust", "help.rejoin", "help.help", "help.quit", "", "help.keys", "help.enter", "help.backspace",
-        "help.ctrl_l", "help.ctrl_c",
+        "help.ctrl_l", "help.ctrl_h", "help.ctrl_q",
     ];
     let lines: Vec<String> = keys.iter().map(|key| if key.is_empty() { String::new() } else { t(key, &[]) }).collect();
     let width = lines.iter().map(|line| char_width(line)).max().unwrap_or(0);

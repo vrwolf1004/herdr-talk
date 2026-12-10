@@ -1,6 +1,6 @@
 //! The first-run choice of the connection mode, shown by `run` before the chat when relay.json has no `mode` yet.
 //! Two choices: 1 = local (same network), 2 = Supabase (register and connect). Digits, Up/Down or Tab and Enter pick;
-//! Esc quits. Local is saved at once. Supabase opens the settings screen, and only a saved, complete setting starts the chat.
+//! Ctrl+Q asks, then y quits. Local is saved at once. Supabase opens the settings screen, and only a saved, complete setting starts the chat.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::io::{self, Stdout};
@@ -19,11 +19,13 @@ pub struct Chooser {
     deadline: Option<Instant>,
     /// The last frame drawn, so an unchanged screen is not drawn again.
     drawn: Frame,
+    /// Ctrl+Q asked "quit?"; the next key answers (y leaves, anything else stays).
+    quit_asked: bool,
 }
 
 impl Chooser {
     pub fn new(now: Instant) -> Chooser {
-        Chooser { selected: Mode::Local, deadline: Some(now + TIMEOUT), drawn: Frame::default() }
+        Chooser { selected: Mode::Local, deadline: Some(now + TIMEOUT), drawn: Frame::default(), quit_asked: false }
     }
 }
 
@@ -46,11 +48,18 @@ pub enum Step {
 }
 
 pub fn on_key(chooser: &mut Chooser, key: KeyEvent) -> Step {
+    // Ctrl+Q asked "quit?": only y leaves, and any other key cancels without being used.
+    if chooser.quit_asked {
+        chooser.quit_asked = false;
+        return if key.code == KeyCode::Char('y') { Step::Quit } else { Step::Stay };
+    }
     // Any key stops the timer: the user is choosing now.
     chooser.deadline = None;
     match key.code {
-        KeyCode::Esc => Step::Quit,
-        KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => Step::Quit,
+        KeyCode::Char('q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+            chooser.quit_asked = true;
+            Step::Stay
+        }
         KeyCode::Char('1') => Step::Pick(Mode::Local),
         KeyCode::Char('2') => Step::Pick(Mode::Supabase),
         KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
@@ -95,6 +104,9 @@ fn body(chooser: &Chooser, remaining: Option<u64>) -> Vec<Row> {
     body.push(vec![]);
     body.push(vec![(t("first.lan_hint", &[]), Tone::Dim)]);
     body.push(vec![]);
+    if chooser.quit_asked {
+        body.push(vec![(t("quit.confirm", &[]), Tone::Title)]);
+    }
     if let Some(seconds) = remaining {
         body.push(vec![(t("mode.timeout_hint", &[("n", &seconds.to_string())]), Tone::Dim)]);
     }
@@ -121,10 +133,15 @@ mod tests {
     }
 
     #[test]
-    fn escape_quits_and_other_keys_do_nothing() {
+    fn escape_and_ctrl_c_do_not_quit_and_ctrl_q_asks_first() {
         let mut chooser = Chooser::new(Instant::now());
-        assert!(matches!(press(&mut chooser, KeyCode::Esc), Step::Quit));
-        assert!(matches!(press(&mut chooser, KeyCode::Char('x')), Step::Stay));
+        assert!(matches!(press(&mut chooser, KeyCode::Esc), Step::Stay), "Esc does not quit the first run");
+        assert!(matches!(on_key(&mut chooser, KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)), Step::Stay));
+        assert!(matches!(on_key(&mut chooser, KeyEvent::new(KeyCode::Char('q'), KeyModifiers::CONTROL)), Step::Stay));
+        assert!(matches!(press(&mut chooser, KeyCode::Char('x')), Step::Stay), "any other key cancels the question");
+        assert!(!chooser.quit_asked);
+        on_key(&mut chooser, KeyEvent::new(KeyCode::Char('q'), KeyModifiers::CONTROL));
+        assert!(matches!(press(&mut chooser, KeyCode::Char('y')), Step::Quit));
     }
 
     #[test]

@@ -27,7 +27,7 @@ herdr plugin action invoke open --plugin herdr-talk           # Linux, macOS
 The action requires a current herdr pane (`HERDR_PANE_ID`). You can also open
 the chat pane directly with `herdr plugin pane open --plugin herdr-talk
 --entrypoint chat`.
-After Ctrl+C, the chat command exits and the split pane returns to its shell
+After Ctrl+Q and y, the chat command exits and the split pane returns to its shell
 prompt.
 
 When the pane starts, it shows the name it picked and its TCP port:
@@ -82,7 +82,8 @@ Language codes for `/lang`: `ko en zh ja vi fr de es ru id pt`.
 | Backspace | Delete one character |
 | Ctrl+L | Clear the message list on screen |
 | Ctrl+N | Fill the input with `/name ` |
-| Ctrl+C, Ctrl+D | Quit |
+| Ctrl+H | Show the help box (Esc closes it) |
+| Ctrl+Q | Quit (asks first; y quits) |
 
 ## 6. Names
 

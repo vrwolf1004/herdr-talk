@@ -10,6 +10,8 @@ const TALK = ROOT + "/python/src/talk.py";
 const PY = ["-X", "utf8", TALK];
 const HC = "C:/Users/user/AppData/Local/Programs/herdr-core/hc.exe";
 const CHAT = "herdr-talk-chat"; // terminal name and window key: one chat at a time
+// Ctrl+Q asks before closing this window; the shipped confirm mod runs the close on Enter.
+const askClose = () => openOverlay({ mod: "confirm", kind: "dialog", props: { title: "Close this window?", detail: "Enter closes it. Esc keeps it open.", command: { name: "overlay.close", args: { id: props().overlay } } } });
 
 // Colors of palette(Choice::Green) in gui/src/extend/theme.rs.
 const C = {
@@ -68,7 +70,7 @@ export default class TalkView extends View {
     const row = (...children) => div().flex().flex_row().gap(8).children(children);
     const card = div()
       .id("herdr-talk").track_focus(this.handle)
-      .on_key_down((e) => { if (e.key === "escape") closeOverlay(props().overlay); })
+      .on_key_down((e) => { if (e.keystroke === "ctrl-q") askClose(); })
       .w(360).h(210).flex_none().p(12).gap(12).bg(C.background).border(1).border_color(C.border)
       .text_color(C.text).text_size(13).font_family(FONT)
       .flex().flex_col()

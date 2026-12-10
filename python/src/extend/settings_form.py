@@ -109,6 +109,7 @@ class FirstRun:
         self._deadline = clock() + timeout
         self.selected = 0  # 0 local, 1 supabase
         self.message = ""  # one line under the choices: the language note after F3 without a settings folder
+        self.quit_asked = False  # Ctrl+Q asked "quit?"; the next key answers
 
     def remaining(self):
         """Whole seconds left (rounded up), or None once a key has stopped the timer."""
@@ -127,6 +128,10 @@ class FirstRun:
         """None while choosing; "local", "supabase" or "quit" when the choice is made."""
         if not ch:
             return None
+        if self.quit_asked:  # after Ctrl+Q only y leaves; any other key cancels and is not used
+            self.quit_asked = False
+            self.message = ""
+            return "quit" if ch == "y" else None
         if ch == KEY_F3:  # the language changes at once; the countdown keeps running (a language is not a choice)
             cycle_language()
             self.message = "" if can_save_language() else t("lang.not_saved")
@@ -136,8 +141,10 @@ class FirstRun:
             return "local"
         if ch == "2":
             return "supabase"
-        if ch == "\x1b" or ch in ("\x03", "\x04"):
-            return "quit"
+        if ch == "\x11":  # Ctrl+Q: ask first; the message line says so
+            self.quit_asked = True
+            self.message = t("quit.confirm")
+            return None
         if ch in ("\t", " ", KEY_UP, KEY_DOWN):
             self.selected = 1 - self.selected
         elif ch in ("\r", "\n"):

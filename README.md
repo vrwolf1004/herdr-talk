@@ -26,12 +26,12 @@ CONNECTED NODES
 HOST/YOU Haruto, Liam, Jiho
 ────────────────────────────────────────────────────────────────────────
 MESSAGE > type a message...
-[host]  peers: 2 · CLOUD SERVICE · room ID: PRXALBYO · setup code: HBJW1MI5   [CONNECTED]  F1 help
+[host]  peers: 2 · CLOUD SERVICE · room ID: PRXALBYO · setup code: HBJW1MI5   [CONNECTED]  Ctrl+H help
 ```
 
 - Each message line is `[HH:MM] name : text`. Your own lines show `(you)` after your name.
 - The status line shows the host badge `[host]`, the peer count, the mode (`BASE STATION` or `CLOUD SERVICE`), and in cloud mode the room ID and setup code. A problem is appended after them.
-- `F1` shows the help, `F3` switches the language.
+- `Ctrl+H` shows the help and `Esc` closes it, `F3` switches the language. `Ctrl+Q` asks, then `y` quits.
 
 ## Installation
 

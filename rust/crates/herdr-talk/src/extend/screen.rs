@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use talk_core::clock::Stamps;
 use crate::extend::first_run::{self, Chooser, Step};
-use crate::extend::frame::{chat_frame, paint, Frame, HELP_OPEN};
+use crate::extend::frame::{chat_frame, paint, Frame, HELP_OPEN, QUIT_ASKED};
 use crate::extend::settings_form::{self, Form};
 use talk_core::relay_settings::Mode;
 use talk_core::{t, Chat, IDLE_LIMIT};
@@ -38,15 +38,26 @@ impl Drop for Terminal {
 /// Apply one key. Return false to leave the chat.
 fn on_key(key: KeyEvent, chat: &Chat, input: &mut String) -> bool {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-    // Any key closes the help box, and that key is not typed (Ctrl+C still quits).
-    if HELP_OPEN.with(|open| open.replace(false)) && !(ctrl && key.code == KeyCode::Char('c')) {
+    // Ctrl+Q asked "quit?": only y leaves, any other key stays.
+    if QUIT_ASKED.with(|asked| asked.replace(false)) {
+        return key.code != KeyCode::Char('y');
+    }
+    // The help box is open: only Esc closes it, and the other keys are not typed.
+    if HELP_OPEN.with(|open| open.get()) {
+        if key.code == KeyCode::Esc {
+            HELP_OPEN.with(|open| open.set(false));
+        }
         return true;
     }
     match key.code {
-        KeyCode::Char('c' | 'd') if ctrl => return false,
+        KeyCode::Char('q') if ctrl => {
+            QUIT_ASKED.with(|asked| asked.set(true));
+            chat.say(t("quit.confirm", &[]));
+        }
+        // Ctrl+H. Windows reports it as Backspace with Ctrl held; a plain Backspace still deletes.
+        KeyCode::Char('h') | KeyCode::Backspace if ctrl => HELP_OPEN.with(|open| open.set(true)),
         KeyCode::Char('l') if ctrl => chat.clear_lines(),
         KeyCode::Char('n') if ctrl => *input = "/name ".to_string(),
-        KeyCode::F(1) => HELP_OPEN.with(|open| open.set(true)),
         // F3 switches the language; a save failure is said in the chat (the switch still happens).
         KeyCode::F(3) => {
             let notice = talk_core::i18n::switch_language_notice();
@@ -262,8 +273,20 @@ mod tests {
         assert_eq!(input, "가");
         on_key(key(KeyCode::Char('n'), KeyModifiers::CONTROL), &chat, &mut input);
         assert_eq!(input, "/name ");
-        assert!(!on_key(key(KeyCode::Char('c'), KeyModifiers::CONTROL), &chat, &mut input));
-        assert!(!on_key(key(KeyCode::Char('d'), KeyModifiers::CONTROL), &chat, &mut input));
+        assert!(on_key(key(KeyCode::Char('c'), KeyModifiers::CONTROL), &chat, &mut input), "Ctrl+C does not quit");
+        assert!(on_key(key(KeyCode::Char('d'), KeyModifiers::CONTROL), &chat, &mut input), "Ctrl+D does not quit");
+        assert_eq!(input, "/name ", "and types nothing");
+    }
+
+    #[test]
+    fn ctrl_q_asks_then_only_y_leaves() {
+        let (chat, mut input) = (chat(), String::new());
+        assert!(on_key(key(KeyCode::Char('q'), KeyModifiers::CONTROL), &chat, &mut input), "Ctrl+Q asks and stays");
+        assert!(!on_key(key(KeyCode::Char('y'), KeyModifiers::NONE), &chat, &mut input), "y leaves");
+        on_key(key(KeyCode::Char('q'), KeyModifiers::CONTROL), &chat, &mut input);
+        assert!(on_key(key(KeyCode::Char('n'), KeyModifiers::NONE), &chat, &mut input), "any other key stays");
+        assert!(input.is_empty(), "the answer is not typed");
+        assert!(!QUIT_ASKED.with(Cell::get));
     }
 
     #[test]
@@ -276,15 +299,29 @@ mod tests {
     }
 
     #[test]
-    fn f1_opens_the_help_and_the_next_key_closes_it_without_typing() {
+    fn ctrl_h_opens_the_help_and_only_esc_closes_it() {
         let (chat, mut input) = (chat(), String::new());
-        on_key(key(KeyCode::F(1), KeyModifiers::NONE), &chat, &mut input);
-        assert!(HELP_OPEN.with(Cell::get), "F1 opens the help");
+        on_key(key(KeyCode::Char('h'), KeyModifiers::CONTROL), &chat, &mut input);
+        assert!(HELP_OPEN.with(Cell::get), "Ctrl+H opens the help");
         on_key(key(KeyCode::Char('a'), KeyModifiers::NONE), &chat, &mut input);
-        assert!(!HELP_OPEN.with(Cell::get), "any key closes it");
-        assert!(input.is_empty(), "the closing key is not typed");
+        assert!(HELP_OPEN.with(Cell::get), "other keys do not close it");
+        assert!(input.is_empty(), "and are not typed");
+        on_key(key(KeyCode::Esc, KeyModifiers::NONE), &chat, &mut input);
+        assert!(!HELP_OPEN.with(Cell::get), "Esc closes it");
         on_key(key(KeyCode::Char('b'), KeyModifiers::NONE), &chat, &mut input);
         assert_eq!(input, "b");
+    }
+
+    #[test]
+    fn ctrl_backspace_opens_the_help_and_plain_backspace_still_deletes() {
+        let (chat, mut input) = (chat(), "ab".to_string());
+        on_key(key(KeyCode::Backspace, KeyModifiers::NONE), &chat, &mut input);
+        assert_eq!(input, "a");
+        assert!(!HELP_OPEN.with(Cell::get));
+        on_key(key(KeyCode::Backspace, KeyModifiers::CONTROL), &chat, &mut input);
+        assert!(HELP_OPEN.with(Cell::get));
+        assert_eq!(input, "a", "the Ctrl+H code is not a deletion");
+        on_key(key(KeyCode::Esc, KeyModifiers::NONE), &chat, &mut input);
     }
 
     #[test]

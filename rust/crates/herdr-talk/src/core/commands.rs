@@ -50,7 +50,7 @@ pub(crate) fn this_program() -> Result<String, String> {
     env::current_exe().map(|path| path.to_string_lossy().into_owned()).map_err(|error| error.to_string())
 }
 
-/// Split the pane below the current one and run the chat there. After Ctrl+C its shell prompt stays.
+/// Split the pane below the current one and run the chat there. After Ctrl+Q and y its shell prompt stays.
 pub(crate) fn open_chat() -> Result<(), String> {
     let anchor = env::var("HERDR_PANE_ID").map_err(|_| t("open.no_pane", &[]))?;
     let program = this_program()?;

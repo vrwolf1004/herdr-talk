@@ -39,7 +39,7 @@ from extend.dock_block import AGENT_ID, DOCK_KEY, SOURCE, keep_dock_block
 from extend.tui import first_run_screen, run_ansi, settings_screen  # the full-screen chat: extend/tui.py
 from extend import settings_form as relay_form  # noqa: F401  (re-exported for the tests)
 from extend.screen import (  # the screen layout and keys: extend/screen.py
-    KEY_F1, char_width, enable_vt, read_char, read_char_timeout, wrap_line, help_box, fit, tail, ACCENT, BORDER, MUTED, TEXT, BOLD,
+    char_width, enable_vt, read_char, read_char_timeout, wrap_line, help_box, fit, tail, ACCENT, BORDER, MUTED, TEXT, BOLD,
     message_rows, MAX_NODE_ROWS, ERROR_WORDS, status_tag, screen_frame, on_key, event_rows, event_texts, print_event, add_event,
 )  # noqa: F401
 
@@ -69,7 +69,7 @@ def herdr_cli(*args):
 
 
 def open_chat(_args):
-    """현재 pane 아래에 pane 을 나눠 chat 을 실행한다. 대화가 끝나면(Ctrl+C) 그 셸 프롬프트가 남는다."""
+    """현재 pane 아래에 pane 을 나눠 chat 을 실행한다. 대화가 끝나면(Ctrl+Q, y) 그 셸 프롬프트가 남는다."""
     anchor = os.environ.get("HERDR_PANE_ID")
     if not anchor:
         print(t("open.no_pane"), file=sys.stderr)
@@ -144,7 +144,7 @@ def run(args):
     chat.watch_host()  # the first node on this PC is the host (방장); another takes over when it ends
     try:
         quit_first_run = bool(chat.state_dir and relay_settings.needs_first_run(chat.state_dir) and first_run_screen(chat.state_dir) == "quit")
-    except KeyboardInterrupt:  # Ctrl+C on the first-run screen is a quit, not a crash
+    except KeyboardInterrupt:  # a Ctrl+C that reaches Python as a signal ends the first-run screen cleanly, it is not a key
         quit_first_run = True
     if quit_first_run:
         STOP.set()

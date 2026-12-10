@@ -58,7 +58,7 @@ class FrameTest(unittest.TestCase):
         self.assertIn(place(12, " " * 15 + MUTED + "made by Python"), frame)
 
     def test_the_status_tag_is_at_the_right_end_of_the_status_row(self):
-        frame = talk.screen_frame([], "herdr-talk | py-test", "", 80, 12)  # 80 columns: the hint "F1 help · F3: language" fits beside the status
+        frame = talk.screen_frame([], "herdr-talk | py-test", "", 80, 12)  # 80 columns: the hint "Ctrl+H help · F3: language" fits beside the status
         self.assertIn("[11;1H", frame)
         row = frame.split("[11;1H", 1)[1].split("[12;1H", 1)[0]
         self.assertIn("herdr-talk | py-test", row)
@@ -151,11 +151,24 @@ class KeyTest(unittest.TestCase):
     def texts(self):
         return [entry[0] for entry in self.chat.lines]
 
+    def test_ctrl_q_asks_then_only_y_leaves(self):
+        typed = [""]
+        self.assertTrue(self.press(typed, "\x11"))  # Ctrl+Q asks and stays
+        self.assertTrue(self.chat.quit_asked)
+        self.assertTrue(self.press(typed, "n"))  # any other key cancels
+        self.assertFalse(self.chat.quit_asked)
+        self.press(typed, "\x11")
+        self.assertFalse(self.press(typed, "y"))  # y leaves
+        self.press(typed, "\x11")
+        self.assertTrue(self.press(typed, "\x03"))  # Ctrl+C no longer leaves
+        self.assertFalse(self.chat.quit_asked, "the Ctrl+C answer cancels the question")
+
     def test_typing_and_backspace(self):
         typed = [""]
         self.press(typed, "a", "b", "\x7f")
         self.assertEqual(typed[0], "a")
-        self.press(typed, "\x08", "\x08")
+        with unittest.mock.patch.object(talk.os, "name", "nt"), unittest.mock.patch("extend.screen.ctrl_held", return_value=False):
+            self.press(typed, "\x08")  # Windows: Backspace is \x08 with Ctrl up, so it deletes
         self.assertEqual(typed[0], "")
 
     def test_ctrl_n_starts_a_rename(self):
@@ -168,9 +181,11 @@ class KeyTest(unittest.TestCase):
         self.press([""], "\x0c")
         self.assertEqual(self.chat.lines, [])
 
-    def test_ctrl_c_and_ctrl_d_leave(self):
-        self.assertFalse(talk.on_key("\x03", self.chat, [""]))
-        self.assertFalse(talk.on_key("\x04", self.chat, [""]))
+    def test_ctrl_c_and_ctrl_d_do_not_leave_and_type_nothing(self):
+        typed = ["abc"]
+        self.assertTrue(talk.on_key("\x03", self.chat, typed))
+        self.assertTrue(talk.on_key("\x04", self.chat, typed))
+        self.assertEqual(typed, ["abc"])
 
     def test_enter_runs_a_command_and_echoes_it(self):
         typed = ["/peers"]
@@ -189,20 +204,36 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(self.sent, ["hello"])
         self.assertEqual(self.chat.lines[-1][:3], ("hello", True, "Haruto"))
 
-    def test_help_opens_the_box_and_the_next_key_closes_it_without_typing(self):
+    def test_help_opens_with_the_command_and_only_esc_closes_it(self):
         typed = ["/help"]
         talk.on_key("\r", self.chat, typed)
         self.assertEqual(self.texts(), ["> /help"])
         self.assertTrue(self.chat.help_open)
         self.assertTrue(talk.on_key("x", self.chat, typed))
+        self.assertTrue(self.chat.help_open, "a typed key does not close the box")
+        self.assertEqual(typed, [""], "and is not typed")
+        talk.on_key("\x1b", self.chat, typed)
         self.assertFalse(self.chat.help_open)
-        self.assertEqual(typed, [""], "the key that closed the box is not typed")
 
-    def test_f1_opens_the_box_and_ctrl_c_still_leaves_while_it_is_open(self):
+    def test_ctrl_h_opens_the_box_and_only_esc_closes_it(self):
         typed = [""]
-        talk.on_key(talk.KEY_F1, self.chat, typed)
+        with unittest.mock.patch.object(talk.os, "name", "posix"):
+            talk.on_key("\x08", self.chat, typed)  # elsewhere \x08 is Ctrl+H alone
         self.assertTrue(self.chat.help_open)
-        self.assertFalse(talk.on_key("\x03", self.chat, typed))
+        talk.on_key("\x08", self.chat, typed)
+        self.assertTrue(self.chat.help_open, "Ctrl+H again keeps it open")
+        talk.on_key("\x1b", self.chat, typed)
+        self.assertFalse(self.chat.help_open)
+
+    def test_ctrl_h_on_windows_needs_ctrl_held_and_f1_does_nothing(self):
+        typed = [""]
+        with unittest.mock.patch.object(talk.os, "name", "nt"), unittest.mock.patch("extend.screen.ctrl_held", return_value=True):
+            talk.on_key("\x08", self.chat, typed)
+        self.assertTrue(self.chat.help_open)
+        self.chat.help_open = False
+        talk.on_key("\x00;", self.chat, typed)  # F1 is no longer a key
+        self.assertFalse(self.chat.help_open)
+        self.assertEqual(typed, [""])
 
 
 class DrawTest(unittest.TestCase):

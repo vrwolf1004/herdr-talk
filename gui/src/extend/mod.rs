@@ -51,17 +51,21 @@ pub(crate) struct App {
     /// The toast on screen: the text last shown and when it appeared (it fades after TOAST_SECONDS).
     pub(crate) toast_text: String,
     pub(crate) toast_started: Option<Instant>,
-    /// The Ctrl+H / F1 help window, while it is open.
+    /// The Ctrl+H help window, while it is open (Esc closes it).
     pub(crate) help_open: bool,
     /// The verify window for a waiting peer, while it is open: (name, code).
     pub(crate) verify: Option<(String, String)>,
+    /// Ctrl+Q or the window's ✕ asked "quit?"; the next key answers (y closes, anything else keeps the window).
+    pub(crate) quit_asked: bool,
+    /// y was pressed: the window may close now (the ✕ is not asked again).
+    pub(crate) quit_confirmed: bool,
 }
 
 /// The key list of the TUI /help box, in its order (talk-core locale keys; "" is a gap).
 pub(crate) const HELP_KEYS: &[&str] = &[
     "help.title_send", "help.send", "", "help.commands", "help.name", "help.lang", "help.codes",
     "help.peers", "help.trust", "help.rejoin", "help.help", "help.quit", "", "help.keys", "help.enter", "help.backspace",
-    "help.ctrl_l", "help.ctrl_c",
+    "help.ctrl_l", "help.ctrl_h", "help.ctrl_q",
 ];
 
 
@@ -201,9 +205,45 @@ impl App {
     }
 }
 
+impl App {
+    /// Ctrl+Q and the window's ✕ both ask first, with the same question as the TUI. y closes the window; any other
+    /// key (Esc included) keeps it open, and the key is not typed into the chat.
+    fn quit_dialog(&mut self, ctx: &egui::Context) {
+        if ctx.input(|input| input.viewport().close_requested()) && !self.quit_confirmed {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.quit_asked = true;
+        }
+        if !self.quit_asked {
+            if ctx.input(|input| input.modifiers.ctrl && input.key_pressed(egui::Key::Q)) {
+                self.quit_asked = true;
+            }
+            return;
+        }
+        let (yes, pressed) = ctx.input_mut(|input| {
+            let yes = input.key_pressed(egui::Key::Y);
+            let pressed = input.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)));
+            input.events.retain(|event| !matches!(event, egui::Event::Key { .. } | egui::Event::Text(_)));
+            (yes, pressed)
+        });
+        if yes {
+            self.quit_asked = false;
+            self.quit_confirmed = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if pressed {
+            self.quit_asked = false;
+        }
+        if self.quit_asked {
+            egui::Window::new("herdr-talk").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
+                ui.label(egui::RichText::new(talk_core::t("quit.confirm", &[])).monospace());
+            });
+        }
+    }
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint_after(POLL);
+        self.quit_dialog(ctx);
         // eframe may re-apply the OS theme's visuals, so the chosen theme's colors are set every frame.
         let palette = palette(self.theme);
         // F3 changes the language on every screen; the texts drawn below already use it.
@@ -274,7 +314,7 @@ impl eframe::App for App {
             self.relay_form = Some(relay_form::Form::open(&state_dir()));
             return;
         }
-        if ctx.input(|input| (input.modifiers.ctrl && input.key_pressed(egui::Key::H)) || input.key_pressed(egui::Key::F1)) {
+        if ctx.input(|input| input.modifiers.ctrl && input.key_pressed(egui::Key::H)) {
             self.help_open = true;
         }
         if ctx.input(|input| input.modifiers.ctrl && input.key_pressed(egui::Key::L)) {
@@ -403,10 +443,10 @@ impl eframe::App for App {
                 }
             });
         });
+        if self.help_open && ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.help_open = false;
+        }
         if self.help_open {
-            if ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
-                self.help_open = false;
-            }
             egui::Window::new(talk_core::t("help.keys", &[])).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
                 for key in HELP_KEYS {
                     if key.is_empty() {
@@ -414,10 +454,6 @@ impl eframe::App for App {
                     } else {
                         ui.label(egui::RichText::new(talk_core::t(key, &[])).monospace());
                     }
-                }
-                ui.add_space(8.0);
-                if ui.button(talk_core::t("gui.button.close", &[])).clicked() {
-                    self.help_open = false;
                 }
             });
         }

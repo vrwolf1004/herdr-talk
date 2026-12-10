@@ -19,7 +19,17 @@ def enable_vt():
 char_width = relay_form.char_width  # one width rule for the chat and the forms
 
 
-KEY_F1 = "\x00;"  # F1 on Windows: a 0 code, then ;. Ctrl+H is not used: Windows sends it as Backspace.
+def ctrl_held():
+    """Whether Ctrl is down right now (Windows only; the console reports Ctrl+H and Backspace with one code)."""
+    import ctypes
+    return bool(ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000)  # 0x11 is VK_CONTROL
+
+
+def is_ctrl_h(ch):
+    """Ctrl+H opens the help box. Windows sends Backspace with the same code, so there only a Ctrl held down counts."""
+    if ch != "\x08":
+        return False
+    return ctrl_held() if os.name == "nt" else True
 
 
 def read_char():
@@ -27,9 +37,9 @@ def read_char():
     if os.name == "nt":
         import msvcrt
         ch = msvcrt.getwch()
-        if ch in ("\x00", "\xe0"):   # arrow and function keys send a second code; only F1 is used
+        if ch in ("\x00", "\xe0"):   # arrow and function keys send a second code
             code = msvcrt.getwch()
-            return (KEY_F1 if code == ";" else relay_form.KEY_F2 if code == "<" else relay_form.KEY_F3 if code == "=" else relay_form.KEY_F9 if code == "C"
+            return (relay_form.KEY_F2 if code == "<" else relay_form.KEY_F3 if code == "=" else relay_form.KEY_F9 if code == "C"
                     else relay_form.KEY_UP if code == "H" else relay_form.KEY_DOWN if code == "P" else "")
         return ch
     fd = sys.stdin.fileno()
@@ -103,7 +113,8 @@ def help_box():
         t("help.enter"),
         t("help.backspace"),
         t("help.ctrl_l"),
-        t("help.ctrl_c"),
+        t("help.ctrl_h"),
+        t("help.ctrl_q"),
     ]
     width = max(char_width(line) for line in lines)
     border = "+" + "-" * (width + 2) + "+"
@@ -221,7 +232,7 @@ def screen_frame(lines, status, typed, cols, rows, overlay=None, nodes=(), mode=
     shown_typed = tail(typed, cols - 13)
     typed_shown = f"{ACCENT}{shown_typed}_" if typed else f"{MUTED}{t('chat.input_hint')}"
     put(rows - 2, f"{ACCENT}MESSAGE > {typed_shown}")
-    # The status row ends with the tag and the key hint for the help box (F1 or /help opens it); the status text is cut to fit.
+    # The status row ends with the tag and the key hint for the help box (Ctrl+H opens it); the status text is cut to fit.
     hint = t("status.help_hint")
     tag = tag or relay_form.TAG
     tag_color = ACCENT if tag in (relay_form.TAGS["ready"], relay_form.TAGS["connected"]) else relay_form.WARN
@@ -240,19 +251,25 @@ def screen_frame(lines, status, typed, cols, rows, overlay=None, nodes=(), mode=
 def on_key(ch, chat, typed):
     """Apply one key to the typed text (a one-item list, changed in place). The keys are the Rust edition's.
     Return False to leave the chat."""
+    if chat.quit_asked:  # after Ctrl+Q only y leaves, any other key stays
+        chat.quit_asked = False
+        return ch != "y"
     if ch == relay_form.KEY_F3:  # the language is changed at once and the screen is drawn again by the caller
         cycle_language()
         if not can_save_language():
             chat.emit(Notice("lang.not_saved"))
         return True
-    if chat.help_open:  # the key that closes the help box is not typed (Ctrl+C still leaves the chat)
-        chat.help_open = False
-        return ch not in ("\x03", "\x04")
-    if ch == KEY_F1:
+    if chat.help_open:  # the help box is open: only Esc closes it, and the other keys are not typed
+        if ch == "\x1b":
+            chat.help_open = False
+        return True
+    if is_ctrl_h(ch):             # Ctrl+H: open the help box
         chat.help_open = True
         return True
-    if ch in ("\x03", "\x04"):    # Ctrl+C, Ctrl+D
-        return False
+    if ch == "\x11":              # Ctrl+Q: ask first; the next key answers
+        chat.quit_asked = True
+        chat.emit(Notice("quit.confirm"))
+        return True
     if ch == "\x0c":              # Ctrl+L: clear the messages on screen
         chat.clear_lines()
     elif ch == "\x0e":            # Ctrl+N: start a rename

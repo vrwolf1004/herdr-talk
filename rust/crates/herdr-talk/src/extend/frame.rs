@@ -276,7 +276,7 @@ pub(crate) fn chat_frame(chat: &Chat, input: &str, stamps: &mut Stamps, width: u
     let mut body: Vec<Row> = messages[messages.len().saturating_sub(area)..].to_vec();
     // Fill the message area first: with few messages the overlay rows must still sit inside it.
     body.resize_with(area, Vec::new);
-    // The help box (F1) sits over the bottom rows of the messages.
+    // The help box (Ctrl+H) sits over the bottom rows of the messages.
     let help = HELP_OPEN.with(Cell::get).then(talk_core::help_box);
     if let Some(overlay) = help {
         let count = overlay.len().min(area);
@@ -313,7 +313,9 @@ pub(crate) fn chat_frame(chat: &Chat, input: &str, stamps: &mut Stamps, width: u
 }
 
 thread_local! {
-    /// The help box is open (F1). Thread-local so each test thread has its own.
+    /// The help box is open (Ctrl+H). Thread-local so each test thread has its own.
     pub(crate) static HELP_OPEN: Cell<bool> = const { Cell::new(false) };
+    /// Ctrl+Q asked "quit?"; the next key answers (y leaves, anything else stays).
+    pub(crate) static QUIT_ASKED: Cell<bool> = const { Cell::new(false) };
 }
 

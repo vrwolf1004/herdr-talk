@@ -22,7 +22,7 @@ herdr plugin install vrwolf1004/herdr-talk/rust
 herdr plugin action invoke open --plugin herdr-talk           # Python 판(기본), Linux, macOS
 ```
 
-이 액션은 현재 herdr pane의 `HERDR_PANE_ID`가 필요합니다. 채팅 pane을 직접 열 수도 있습니다: `herdr plugin pane open --plugin herdr-talk --entrypoint chat`. Ctrl+C를 누르면 채팅 명령이 끝나고 나뉜 pane은 셸 프롬프트로 돌아옵니다.
+이 액션은 현재 herdr pane의 `HERDR_PANE_ID`가 필요합니다. 채팅 pane을 직접 열 수도 있습니다: `herdr plugin pane open --plugin herdr-talk --entrypoint chat`. Ctrl+Q를 누르고 y를 누르면 채팅 명령이 끝나고 나뉜 pane은 셸 프롬프트로 돌아옵니다.
 
 pane이 시작되면 고른 이름과 TCP 포트를 보여 줍니다:
 
@@ -76,7 +76,8 @@ Haruto (you): hello!
 | Backspace | 글자 하나를 지웁니다 |
 | Ctrl+L | 화면의 메시지 목록을 지웁니다 |
 | Ctrl+N | 입력줄에 `/name `을 채웁니다 |
-| Ctrl+C, Ctrl+D | 종료합니다 |
+| Ctrl+H | 도움말 창을 엽니다 (Esc로 닫습니다) |
+| Ctrl+Q | 종료합니다 (먼저 묻고, y 로 종료) |
 
 ## 6. 이름
 

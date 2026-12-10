@@ -108,7 +108,8 @@ class Chat:
         self.state_dir = None     # where /trust saves; None keeps it for this session
         self.received = {}        # sender address -> arrival times of recent messages
         self.host = None          # phone.Host while this node is the host (방장) of this PC
-        self.help_open = False       # the help box is on screen (F1 or /help); the next key closes it
+        self.help_open = False       # the help box is on screen (Ctrl+H or /help); Esc closes it
+        self.quit_asked = False      # Ctrl+Q asked "quit?"; the next key answers (y leaves, anything else stays)
         self.numbers = {}            # waiting peer's key -> its number ([n]); given once, never reused or renumbered
         self.next_number = 1
         self.received_lock = threading.Lock()

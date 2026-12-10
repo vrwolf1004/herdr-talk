@@ -148,7 +148,7 @@ class LocaleKeysTest(unittest.TestCase):
             messages = json.loads(path.read_text(encoding="utf-8"))
             for key in ("status.help_hint", "chat.input_hint"):
                 self.assertTrue(messages.get(key), f"{path.name} {key}")
-            self.assertIn("F1", messages["status.help_hint"], path.name)
+            self.assertIn("Ctrl+H", messages["status.help_hint"], path.name)
 
 
 class ShutdownTest(unittest.TestCase):
