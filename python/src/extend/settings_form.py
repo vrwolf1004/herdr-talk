@@ -15,7 +15,7 @@ import unicodedata
 from core import relay_key
 from core import relay_rest
 from core import relay_settings
-from i18n import can_save_language, cycle_language, t
+from core.i18n import can_save_language, cycle_language, t
 
 TIMEOUT_SECONDS = 30
 FIELD_COUNT = 4

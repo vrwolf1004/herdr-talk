@@ -20,9 +20,10 @@ herdr plugin install vrwolf1004/herdr-talk/rust
 
 ```sh
 herdr plugin action invoke open --plugin herdr-talk           # Python 판(기본), Linux, macOS
+herdr plugin action invoke open-windows --plugin herdr-talk   # Windows
 ```
 
-이 액션은 현재 herdr pane의 `HERDR_PANE_ID`가 필요합니다. 채팅 pane을 직접 열 수도 있습니다: `herdr plugin pane open --plugin herdr-talk --entrypoint chat`. Ctrl+Q를 누르고 y를 누르면 채팅 명령이 끝나고 나뉜 pane은 셸 프롬프트로 돌아옵니다.
+이 액션은 현재 herdr pane의 `HERDR_PANE_ID`가 필요합니다. 채팅 pane을 직접 열 수도 있습니다: `herdr plugin pane open --plugin herdr-talk --entrypoint chat`(Linux, macOS) 또는 `--entrypoint chat-windows`(Windows). Ctrl+Q를 누르고 y를 누르면 채팅 명령이 끝나고 나뉜 pane은 셸 프롬프트로 돌아옵니다.
 
 pane이 시작되면 고른 이름과 TCP 포트를 보여 줍니다:
 
@@ -78,6 +79,8 @@ Haruto (you): hello!
 | Ctrl+N | 입력줄에 `/name `을 채웁니다 |
 | Ctrl+H | 도움말 창을 엽니다 (Esc로 닫습니다) |
 | Ctrl+Q | 종료합니다 (먼저 묻고, y 로 종료) |
+
+OS별 키: Python 판은 Linux와 macOS에서 터미널에서, Windows에서 콘솔에서 키를 읽습니다. Ctrl+문자 키는 세 OS에서 같습니다. Windows에서는 Backspace와 Ctrl+H가 같은 코드라서 Ctrl을 누른 채일 때만 도움말을 엽니다. 코드는 Ctrl만 보고 Cmd(macOS) 키는 처리하지 않습니다. macOS와 Linux 에서의 키 동작은 미검증입니다 (코드만 읽음).
 
 ## 6. 이름
 
@@ -186,7 +189,7 @@ cargo run --release
 herdr-talk serve [--name NAME] [--tcp-port N] [--udp-port N]
 ```
 
-`serve`는 화면 없는 채팅입니다. `--dock`과 `--pane`은 받지 않습니다. Ctrl+C, 종료 신호, `shutdown` 요청 중 하나로 끝나며 제어 파일을 지웁니다.
+`serve`는 화면 없는 채팅입니다. `--dock`과 `--pane`은 받지 않습니다. 키 입력은 없고, 종료 신호(터미널의 Ctrl+C 도 종료 신호를 보냅니다)나 `shutdown` 요청으로 끝나며 제어 파일을 지웁니다.
 
 `run`과 `serve`는 `127.0.0.1`에 제어 채널(임의 포트, 실행마다 새 토큰)을 열고 상태 폴더에 `control-<pid>.json`을 씁니다. 파일은 현재 사용자만 읽을 수 있습니다. 요청 형식 등 자세한 내용은 [설정: 제어 채널](configuration.md#control-channel)을 참고하세요.
 

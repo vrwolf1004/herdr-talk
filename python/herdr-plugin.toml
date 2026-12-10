@@ -13,61 +13,61 @@ id = "open"
 title = "talk: open chat"
 platforms = ["linux", "macos"]
 contexts = ["global", "pane", "workspace"]
-command = ["python3", "-X", "utf8", "src/talk.py", "open"]
+command = ["python3", "-X", "utf8", "src/extend/talk.py", "open"]
 
 [[actions]]
 id = "open-windows"
 title = "talk: open chat"
 platforms = ["windows"]
 contexts = ["global", "pane", "workspace"]
-command = ["python", "-X", "utf8", "src/talk.py", "open"]
+command = ["python", "-X", "utf8", "src/extend/talk.py", "open"]
 
 [[panes]]
 id = "chat"
 title = "talk"
 platforms = ["linux", "macos"]
 placement = "split"
-command = ["python3", "-X", "utf8", "src/talk.py", "run"]
+command = ["python3", "-X", "utf8", "src/extend/talk.py", "run"]
 
 [[panes]]
 id = "chat-windows"
 title = "talk"
 platforms = ["windows"]
 placement = "split"
-command = ["python", "-X", "utf8", "src/talk.py", "run"]
+command = ["python", "-X", "utf8", "src/extend/talk.py", "run"]
 
 [[startup]]
 platforms = ["linux", "macos"]
-command = ["python3", "-X", "utf8", "src/talk.py", "dock-start"]
+command = ["python3", "-X", "utf8", "src/extend/talk.py", "dock-start"]
 
 [[startup]]
 platforms = ["windows"]
-command = ["python", "-X", "utf8", "src/talk.py", "dock-start"]
+command = ["python", "-X", "utf8", "src/extend/talk.py", "dock-start"]
 
 [[actions]]
 id = "dock-start"
 title = "talk: show chat block in dock"
 platforms = ["linux", "macos"]
 contexts = ["global"]
-command = ["python3", "-X", "utf8", "src/talk.py", "dock-start"]
+command = ["python3", "-X", "utf8", "src/extend/talk.py", "dock-start"]
 
 [[actions]]
 id = "dock-start-windows"
 title = "talk: show chat block in dock"
 platforms = ["windows"]
 contexts = ["global"]
-command = ["python", "-X", "utf8", "src/talk.py", "dock-start"]
+command = ["python", "-X", "utf8", "src/extend/talk.py", "dock-start"]
 
 [[actions]]
 id = "dock-stop"
 title = "talk: hide chat block"
 platforms = ["linux", "macos"]
 contexts = ["global"]
-command = ["python3", "-X", "utf8", "src/talk.py", "dock-stop"]
+command = ["python3", "-X", "utf8", "src/extend/talk.py", "dock-stop"]
 
 [[actions]]
 id = "dock-stop-windows"
 title = "talk: hide chat block"
 platforms = ["windows"]
 contexts = ["global"]
-command = ["python", "-X", "utf8", "src/talk.py", "dock-stop"]
+command = ["python", "-X", "utf8", "src/extend/talk.py", "dock-stop"]

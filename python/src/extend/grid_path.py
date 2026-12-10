@@ -29,4 +29,8 @@ def _grid_src():
 grid_src = _grid_src()
 if grid_src is None:
     sys.exit("herdr-dock-grid 가 링크되어 있지 않습니다. 먼저 herdr plugin link <herdr-dock-grid 경로> 를 실행하세요.")
-sys.path.insert(0, grid_src)
+# herdr-dock-grid keeps dock_layout in dockgrid_core/ and herdr_api in dockgrid_extend/. The flat names need those
+# folders on the path, and dock_layout's `from dockgrid_extend import herdr_api` needs src itself.
+for folder in (grid_src, os.path.join(grid_src, "dockgrid_core"), os.path.join(grid_src, "dockgrid_extend")):
+    if os.path.isdir(folder):
+        sys.path.insert(0, folder)

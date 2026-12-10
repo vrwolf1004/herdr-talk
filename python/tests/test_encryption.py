@@ -13,7 +13,7 @@ os.environ.setdefault("HERDR_TALK_LANG", "en")
 
 from core import noise  # noqa: E402
 from core import store  # noqa: E402
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 
 
 def make_chat(name="Me", plaintext=False):

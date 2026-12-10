@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 os.environ.setdefault("HERDR_TALK_LANG", "en")
 
 from core import sessions  # noqa: E402
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 from extend.screen import add_event  # noqa: E402
 
 

@@ -59,6 +59,7 @@ herdr pane 안에서 액션을 실행해야 합니다. 직접 pane을 여는 방
 ## 요구 사항
 
 - Windows, Linux, macOS
+- Python 3: Windows 에서는 `python`, Linux·macOS 에서는 `python3` 명령입니다 (`herdr-plugin.toml` 과 같음).
 - herdr 0.9.0 이상
 - 두 PC가 같은 네트워크에 있고 방화벽에서 탐색과 TCP 통신을 허용해야 함
 

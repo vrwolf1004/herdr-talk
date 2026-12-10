@@ -16,7 +16,7 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
 os.environ.setdefault("HERDR_TALK_LANG", "en")
 
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 from extend import tui  # noqa: E402
 
 
@@ -136,14 +136,14 @@ class ReceiveTest(CollectSayTest):
 
 class LocaleKeysTest(unittest.TestCase):
     def test_every_locale_has_the_same_keys_as_english(self):
-        locales = Path(talk.__file__).resolve().parent / "locales"
+        locales = Path(talk.__file__).resolve().parents[1] / "core" / "locales"
         english = set(json.loads((locales / "en.json").read_text(encoding="utf-8")))
         for path in sorted(locales.glob("*.json")):
             keys = set(json.loads(path.read_text(encoding="utf-8")))
             self.assertEqual(keys, english, path.name)
 
     def test_every_locale_has_the_chat_guide_and_input_hint(self):
-        locales = Path(talk.__file__).resolve().parent / "locales"
+        locales = Path(talk.__file__).resolve().parents[1] / "core" / "locales"
         for path in sorted(locales.glob("*.json")):
             messages = json.loads(path.read_text(encoding="utf-8"))
             for key in ("status.help_hint", "chat.input_hint"):
@@ -212,7 +212,7 @@ class AnnounceTest(unittest.TestCase):
 class StatusLineTest(unittest.TestCase):
     def test_every_status_line_shows_only_peers(self):
         """The key hints are on the chat guide row (chat.guide), and the node name is not on the status line."""
-        locales = Path(talk.__file__).resolve().parent / "locales"
+        locales = Path(talk.__file__).resolve().parents[1] / "core" / "locales"
         for path in sorted(locales.glob("*.json")):
             line = json.loads(path.read_text(encoding="utf-8")).get("status.line", "")
             self.assertIn("{peers}", line, path.name)
@@ -266,7 +266,7 @@ class JoinCountdownTest(unittest.TestCase):
         self.assertIsNone(chat.join_seconds_left("k"), "a verified key has no countdown")
 
     def test_every_language_has_the_seconds_placeholder(self):
-        for path in sorted((Path(talk.__file__).resolve().parent / "locales").glob("*.json")):
+        for path in sorted((Path(talk.__file__).resolve().parents[1] / "core" / "locales").glob("*.json")):
             self.assertIn("{seconds}", json.loads(path.read_text(encoding="utf-8"))["nodes.waiting_left"], path.name)
 
 
@@ -297,7 +297,7 @@ class RejoinTest(unittest.TestCase):
         self.assertEqual(events[-1].args, {"seconds": talk.JOIN_LIMIT_SECONDS})
 
     def test_every_language_has_the_rejoin_text_and_help_line(self):
-        for path in sorted((Path(talk.__file__).resolve().parent / "locales").glob("*.json")):
+        for path in sorted((Path(talk.__file__).resolve().parents[1] / "core" / "locales").glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIn("{seconds}", data["rejoin.done"], path.name)
             self.assertIn("/rejoin", data["help.rejoin"], path.name)
@@ -308,7 +308,7 @@ class KickNoticeTest(unittest.TestCase):
 
     def test_every_language_has_the_seconds_placeholder_and_the_limit_is_30(self):
         self.assertEqual(talk.JOIN_LIMIT_SECONDS, 30)
-        for path in sorted((Path(talk.__file__).resolve().parent / "locales").glob("*.json")):
+        for path in sorted((Path(talk.__file__).resolve().parents[1] / "core" / "locales").glob("*.json")):
             text = json.loads(path.read_text(encoding="utf-8"))["peer.kicked"]
             self.assertIn("{seconds}", text, path.name)
             self.assertNotIn("20", text, path.name)
@@ -350,7 +350,7 @@ class ChatStatusRowTest(unittest.TestCase):
         return re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", frames[0])
 
     def test_status_row_has_peers_mode_room_and_setup_code(self):
-        from i18n import t
+        from core.i18n import t
         text = self._row("")
         expected = f"{t('status.line', peers=2)} · {t('mode.supabase')} · room ID: ABCD1234 · setup code: ABCD2345"
         self.assertIn(expected, text)
@@ -358,7 +358,7 @@ class ChatStatusRowTest(unittest.TestCase):
         self.assertNotIn("joined", text)
 
     def test_only_a_relay_error_is_added_to_the_status_row(self):
-        from i18n import t
+        from core.i18n import t
         text = self._row("relay: room join failed: offline")
         self.assertIn(f"setup code: ABCD2345 · relay: room join failed: offline", text)
         self.assertIn(t("status.line", peers=2), text)

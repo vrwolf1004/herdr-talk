@@ -1,7 +1,7 @@
 {
   "place": "none",
   "title": "herdr-talk",
-  "overlay": { "kind": "popup", "width": 360, "height": 210 },
+  "overlay": { "kind": "window", "key": "herdr-talk", "width": 360, "height": 210 },
   "palette": [
     { "title": "herdr-talk: open", "command": "mod.open", "args": { "name": "herdr-talk" }, "words": "herdr-talk chat talk" }
   ]

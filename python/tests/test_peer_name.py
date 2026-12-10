@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 os.environ.setdefault("HERDR_TALK_LANG", "en")
 
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 
 ESC = "\x1b"
 BELL = "\x07"

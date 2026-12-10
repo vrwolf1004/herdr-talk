@@ -6,7 +6,7 @@ import sys
 import time
 
 from core.events import Message, Notice, PeerRow
-from i18n import can_save_language, cycle_language, t
+from core.i18n import can_save_language, cycle_language, t
 from extend import settings_form as relay_form
 
 

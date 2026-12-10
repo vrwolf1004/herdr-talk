@@ -13,7 +13,7 @@ from core.events import Line, Notice
 from core.net import STOP
 from extend import settings_form as relay_form
 from extend.screen import add_event, enable_vt, help_box, on_key, read_char, read_char_timeout, screen_frame, status_tag
-from i18n import t
+from core.i18n import t
 
 
 IDLE_LIMIT_SECONDS = 10 * 60   # leave automatically after this long without any chat activity

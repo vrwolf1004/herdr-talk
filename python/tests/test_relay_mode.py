@@ -14,7 +14,7 @@ os.environ.setdefault("HERDR_TALK_LANG", "en")
 from core import relay_chat  # noqa: E402
 from core import relay_settings  # noqa: E402
 from core import store  # noqa: E402
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 from extend import tui  # noqa: E402
 
 

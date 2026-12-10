@@ -17,7 +17,7 @@ from core import phone, relay_chat, relay_rest  # noqa: E402
 from core.events import Status  # noqa: E402
 from extend import screen  # noqa: E402
 from core import store  # noqa: E402
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 
 
 class Base(unittest.TestCase):

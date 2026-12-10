@@ -21,7 +21,8 @@ import socket
 import sys
 import threading
 
-import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/: the core and extend packages
+from extend import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 from core.names import (  # re-exported: the name rules live in core/names.py
     NAMES_BY_LANGUAGE, clean_text, default_name, peer_name, pick_name, plain_sender, sender_name, squeeze_spaces, unique_name)
 import herdr_api
@@ -49,7 +50,7 @@ Chat.on_event = staticmethod(print_event)  # no screen yet: the events go to std
 import dock_layout as dock
 
 
-from i18n import t
+from core.i18n import t
 
 
 
@@ -74,7 +75,7 @@ def open_chat(_args):
     if not anchor:
         print(t("open.no_pane"), file=sys.stderr)
         return 1
-    src_dir = os.path.dirname(os.path.abspath(__file__))
+    src_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # src/, as before the move
     try:
         pane_id = herdr_cli("pane", "split", anchor, "--direction", "down", "--cwd", src_dir)["pane"]["pane_id"]
         herdr_cli("pane", "run", pane_id, sys.executable, "-X", "utf8", os.path.abspath(__file__), "run")

@@ -81,6 +81,7 @@ The action must be run from a herdr pane. See the [usage guide](docs/usage.md) f
 ## Requirements
 
 - Windows, Linux, or macOS
+- Python 3: the command is `python` on Windows and `python3` on Linux and macOS (the same as `herdr-plugin.toml`).
 - herdr 0.9.0 or later
 - Both PCs on the same network, with discovery and TCP traffic allowed by the firewall
 

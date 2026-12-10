@@ -7,7 +7,7 @@ import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 from extend.screen import add_event  # noqa: E402
 from extend import tui  # noqa: E402
 from core import chat as core_chat  # noqa: E402
@@ -82,7 +82,7 @@ class FrameTest(unittest.TestCase):
         self.assertNotIn("line5", frame)
 
     def test_the_help_box_follows_the_language(self):
-        import i18n
+        from core import i18n
         saved = i18n.language()
         try:
             i18n.set_language("en")

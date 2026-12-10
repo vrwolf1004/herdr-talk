@@ -2,13 +2,13 @@
 
 ## 헤드리스 모드와 제어 채널
 
-`herdr-talk serve`는 화면 없이 채팅을 실행합니다. GUI나 다른 로컬 프로그램이 쓰기 위한 모드이며, Ctrl+C, 종료 신호, `shutdown` 요청 중 하나로 끝납니다.
+`herdr-talk serve`는 화면 없이 채팅을 실행합니다. GUI나 다른 로컬 프로그램이 쓰기 위한 모드입니다. 키 입력은 없고, 종료 신호(터미널의 Ctrl+C 도 종료 신호를 보냅니다)나 `shutdown` 요청으로 끝납니다.
 
-`run`과 `serve`는 모두 로컬 제어 채널을 엽니다. `127.0.0.1`의 TCP 포트이고 실행마다 새로 만드는 토큰으로 보호합니다. 포트와 토큰은 상태 폴더의 `control-<pid>.json`에 쓰이며(현재 사용자만 읽을 수 있음), 채팅이 끝나면 지워집니다. 명령은 `lines`, `peers`, `send`이고 `serve`는 `shutdown`도 받습니다. [설정](docs/configuration.md#control-channel)을 참고하세요.
+`run`과 `serve`는 모두 로컬 제어 채널을 엽니다. `127.0.0.1`의 TCP 포트이고 실행마다 새로 만드는 토큰으로 보호합니다. 포트와 토큰은 상태 폴더의 `control-<pid>.json`에 쓰이며(현재 사용자만 읽을 수 있음), 채팅이 끝나면 지워집니다. 명령은 `lines`, `peers`, `send`이고 `serve`는 `shutdown`도 받습니다. [설정](configuration.md#control-channel)을 참고하세요.
 
 ## Windows GUI
 
-`gui/`는 채팅을 자체 창으로 보여 주는 별도의 Windows 앱입니다(Rust, eframe). 먼저 `herdr-talk serve`를 숨겨서 실행해 연결을 시도하고, 실패하면 창 안에서 채팅을 직접 실행합니다(내장 모드). 처음에는 입장 버튼이 있는 소개 화면이 나옵니다. 창마다 독립된 채팅 노드입니다. 상단 바에서 테마(Dark, Light, Amber, Green)를 고르고 CRT 체크박스(기본 켜짐: 스캔라인과 베젤)를 켜고 끌 수 있습니다. 글꼴은 Galmuri11(`gui/assets`, SIL OFL)입니다. [사용법](docs/usage.ko.md#11-windows-gui)을 참고하세요.
+`gui/`는 채팅을 자체 창으로 보여 주는 별도의 Windows 앱입니다(Rust, eframe). 먼저 `herdr-talk serve`를 숨겨서 실행해 연결을 시도하고, 실패하면 창 안에서 채팅을 직접 실행합니다(내장 모드). 처음에는 입장 버튼이 있는 소개 화면이 나옵니다. 창마다 독립된 채팅 노드입니다. 상단 바에서 테마(Dark, Light, Amber, Green)를 고르고 CRT 체크박스(기본 켜짐: 스캔라인과 베젤)를 켜고 끌 수 있습니다. 글꼴은 Galmuri11(`gui/assets`, SIL OFL)입니다. [사용법](usage.ko.md#11-windows-gui)을 참고하세요.
 
 ```sh
 cd gui
@@ -23,7 +23,7 @@ cargo run --release
 - 방은 생성 후 24시간만 사용 가능하고 연장할 수 없습니다. 만료 방 참가 요청은 `410`이며, 만료 정리는 구현됨·미배포 상태입니다.
 - **배포 전 해결 필요:** 방 RLS 전체 공개와 create/join 서명 검증 부재는 아직 미해결입니다.
 
-현재 모델과 미확인 항목은 [Supabase 릴레이](docs/supabase-relay.md)를 참고하세요.
+현재 모델과 미확인 항목은 [Supabase 릴레이](supabase-relay.md)를 참고하세요.
 
 ## 방장
 
@@ -31,9 +31,9 @@ cargo run --release
 
 ## 이름
 
-이미 다른 상대가 같은 이름을 쓰면, id가 큰 쪽이 번호를 붙입니다(`Liam`은 `Liam2`, 그다음 `Liam3`). 키가 id와 맞는 상대만 판단에 쓰며, 자동 이름 변경은 60초에 한 번까지입니다. [사용법](docs/usage.ko.md#6-이름)을 참고하세요.
+이미 다른 상대가 같은 이름을 쓰면, id가 큰 쪽이 번호를 붙입니다(`Liam`은 `Liam2`, 그다음 `Liam3`). 키가 id와 맞는 상대만 판단에 쓰며, 자동 이름 변경은 60초에 한 번까지입니다. [사용법](usage.ko.md#6-이름)을 참고하세요.
 
 ## 언어
 
-채팅 화면 문구는 PC의 언어를 따릅니다. 영어, 한국어, 러시아어, 프랑스어, 스페인어, 독일어, 일본어를 지원하며, 그 밖의 언어는 영어로 표시합니다. `HERDR_TALK_LANG` 환경 변수나 `config.json`의 `"lang"`으로 바꿀 수 있습니다. 자세한 내용은 [설정](docs/configuration.md#language)을 참고하세요.
+채팅 화면 문구는 PC의 언어를 따릅니다. 영어, 한국어, 러시아어, 프랑스어, 스페인어, 독일어, 일본어를 지원하며, 그 밖의 언어는 영어로 표시합니다. `HERDR_TALK_LANG` 환경 변수나 `config.json`의 `"lang"`으로 바꿀 수 있습니다. 자세한 내용은 [설정](configuration.md#language)을 참고하세요.
 

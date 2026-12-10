@@ -6,7 +6,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import i18n  # noqa: E402
+from core import i18n  # noqa: E402
 
 
 class ActiveLanguageOnlyTest(unittest.TestCase):

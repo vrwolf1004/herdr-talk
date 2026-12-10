@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-SCREEN_AND_APP = ("i18n", "extend.settings_form", "extend.screen", "extend.tui", "talk", "herdr_api", "dock_layout")
+SCREEN_AND_APP = ("core.i18n", "extend.settings_form", "extend.screen", "extend.tui", "talk", "herdr_api", "dock_layout")
 
 
 class CoreBoundaryTest(unittest.TestCase):

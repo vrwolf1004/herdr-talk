@@ -15,7 +15,7 @@ herdr-talk 의 화면은 두 종류로 나눈다. 같은 색 팔레트를 쓰되
 - 하단 상태 줄: 왼쪽 시스템 상태 (또는 릴레이 상태 문구), 오른쪽 `BASE STATION`.
 - 푸터: 없음 (GUI 는 창 하단 상태 줄 사용).
 
-## 2. TUI (터미널, `rust/crates/herdr-talk`, `python/src/talk.py`, `python/src/extend/settings_form.py`)
+## 2. TUI (터미널, `rust/crates/herdr-talk`, `python/src/extend/talk.py`, `python/src/extend/settings_form.py`)
 
 클래식 터미널 (DOS/BBS). GUI 처럼 보이는 카드, 버튼, 둥근 패널, 큰 박스, 네온 글로우, 마우스 중심 UI 는 쓰지 않는다.
 

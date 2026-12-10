@@ -9,8 +9,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-import i18n  # noqa: E402
-import talk  # noqa: E402
+from core import i18n  # noqa: E402
+from extend import talk  # noqa: E402
 from core.events import Notice  # noqa: E402
 from extend import screen  # noqa: E402
 from extend import settings_form  # noqa: E402

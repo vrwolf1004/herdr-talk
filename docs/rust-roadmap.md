@@ -64,5 +64,5 @@ talk-core (탐색, 메시지, 명령, 번역, 이후 암호화와 relay 접속)
 
 ## 주의
 
-- `dock.rs` 는 herdr-dock-grid 의 `dock_layout.py` 일부를 옮긴 것이다. Python 플러그인과 레지스트리, 마커, 잠금을 함께 쓰므로 규칙이 바뀌면 두 곳을 맞춘다.
+- `dock.rs` 는 herdr-dock-grid 의 `dockgrid_core/dock_layout.py` 일부를 옮긴 것이다. Python 플러그인과 레지스트리, 마커, 잠금을 함께 쓰므로 규칙이 바뀌면 두 곳을 맞춘다.
 - 릴리스가 없는 버전은 설치에 실패한다. 버전을 올리면 같은 값의 `v` 태그를 푸시해 릴리스를 만든다.

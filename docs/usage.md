@@ -22,11 +22,12 @@ the current pane:
 
 ```sh
 herdr plugin action invoke open --plugin herdr-talk           # Linux, macOS
+herdr plugin action invoke open-windows --plugin herdr-talk   # Windows
 ```
 
 The action requires a current herdr pane (`HERDR_PANE_ID`). You can also open
 the chat pane directly with `herdr plugin pane open --plugin herdr-talk
---entrypoint chat`.
+--entrypoint chat` (Linux, macOS) or `--entrypoint chat-windows` (Windows).
 After Ctrl+Q and y, the chat command exits and the split pane returns to its shell
 prompt.
 
@@ -84,6 +85,8 @@ Language codes for `/lang`: `ko en zh ja vi fr de es ru id pt`.
 | Ctrl+N | Fill the input with `/name ` |
 | Ctrl+H | Show the help box (Esc closes it) |
 | Ctrl+Q | Quit (asks first; y quits) |
+
+Keys by OS: the Python edition reads keys from the terminal on Linux and macOS and from the console on Windows. Ctrl+letter keys are the same on all three. On Windows, Backspace and Ctrl+H send the same code, so Ctrl+H opens the help box only while Ctrl is held. The code reads Ctrl only; it handles no Cmd (macOS) key. Not verified on macOS or Linux: their key behaviour is read from the code only.
 
 ## 6. Names
 
@@ -192,7 +195,7 @@ See [Supabase relay](supabase-relay.md) for the current model and unverified ite
 herdr-talk serve [--name NAME] [--tcp-port N] [--udp-port N]
 ```
 
-`serve` is the chat without a screen. It takes no `--dock` or `--pane`. It ends on Ctrl+C, a termination signal, or a `shutdown` request, and removes its control file.
+`serve` is the chat without a screen. It takes no `--dock` or `--pane`. It has no keys: it ends on a termination signal (a Ctrl+C in the terminal sends one) or on a `shutdown` request, and removes its control file.
 
 `run` and `serve` open a control channel on `127.0.0.1` (random port, new token per run) and write `control-<pid>.json` in the state folder. Only your user can read the file. Details and the request format are in [Configuration: Control channel](configuration.md#control-channel).
 

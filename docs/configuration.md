@@ -78,9 +78,9 @@ One node per PC holds the host role. Both editions follow the same rules, so Rus
 
 ## Control channel
 
-The Python edition has the same channel (`python src/talk.py run` or `serve`, same `control-<pid>.json`, same `token`/`lines`/`peers`/`send`/`shutdown` requests, same state folder order).
+The Python edition has the same channel (`python -X utf8 src/extend/talk.py run` on Windows, `python3 -X utf8 src/extend/talk.py run` on Linux and macOS, or `serve`, same `control-<pid>.json`, same `token`/`lines`/`peers`/`send`/`shutdown` requests, same state folder order).
 
-`herdr-talk run` and `herdr-talk serve` open a local channel for a GUI or script. `serve` is the same chat without a screen and ends on Ctrl+C, a termination signal, or `shutdown`.
+`herdr-talk run` and `herdr-talk serve` open a local channel for a GUI or script. `serve` is the same chat without a screen. It has no keys: it ends on a termination signal (a Ctrl+C in the terminal sends one) or on a `shutdown` request.
 
 - **Address:** a TCP port on `127.0.0.1`, chosen at start. It is not reachable from other PCs.
 - **File:** `control-<pid>.json` in the state folder, with `{"port", "token", "pid"}`. The chat removes it on exit; a file left by a killed process is harmless, and clients skip a file whose connection fails. On Unix the folder is made `0700` and the file `0600`; on Windows the file inherits the user-only default permissions of `%LOCALAPPDATA%`.

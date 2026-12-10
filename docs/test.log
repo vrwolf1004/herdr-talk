@@ -1,0 +1,398 @@
+# 테스트 기록: herdr-talk core/extend 정리 결과 (python 아래)
+
+- 날짜: 2026-12-10
+- 대상: `python/` 아래 Python 테스트, 그리고 `rust/`, `gui/`, `herdr-app/mods/herdr-talk`.
+- 이번 정리의 대상은 herdr-stockpulse 와 herdr-dock-grid 다. herdr-talk 코드는 이번 작업에서 바꾸지 않았다. 아래 실패는 talk 이 쓰는 외부 herdr-dock-grid 가 바뀐 것에서 나온다.
+- 테스트 명령은 docs/development.md 의 "cd python && python -m unittest discover -s tests", "cd rust && cargo test --workspace" 를 따랐다.
+
+## 1. Python 단위 테스트 (실패)
+
+실행: `cd python && python -m unittest discover -s tests`
+
+- 결과: Ran 150 tests, FAILED (errors=11). 실패 0, import 오류 11.
+- 실패한 테스트 모듈 (import 단계에서 실패해서 그 안의 테스트가 실행되지 않음):
+  test_control, test_encryption, test_events, test_language_switch, test_peer_name, test_phone, test_relay_mode, test_screen, test_send_parallel, test_talk, test_udp_port.
+- 원인: `ModuleNotFoundError: No module named 'herdr_api'`.
+- 위치: `python/src/talk.py:27` 의 `import herdr_api`.
+- 근본 원인: `python/src/grid_path.py:32` 가 `sys.path.insert(0, grid_src)` 로 herdr-dock-grid 의 `src/` 만 넣는다. 그런데 `herdr_api` 는 이제 `herdr-dock-grid/src/extend/herdr_api.py` 에 있다. herdr-dock-grid 의 이 이동은 그 저장소 작업 트리의 미커밋 변경이다.
+- 참고: 이전에 같은 명령을 `PYTHONPATH=src` 로 돌렸을 때는 310 개가 통과했다. 그 실행은 grid 이동 전이었다.
+- 코드는 고치지 않았다. 고칠 방향은 talk 의 `grid_path.py` 가 grid 의 `src/extend` 도 넣도록 하는 것이다 (herdr-stockpulse 의 `grid_path.py` 와 같은 방식).
+
+## 2. Rust 워크스페이스 테스트 (통과)
+
+실행: `cd rust && cargo test --workspace --offline`
+
+- herdr-talk: 67 통과, 실패 0
+- talk-core: 213 통과, 실패 0
+- 실패 0, 빌드 오류 없음.
+
+## 3. GUI 테스트 (통과)
+
+실행: `cd gui && cargo test --offline`
+
+- 32 통과, 실패 0.
+- 참고: cargo 가 `gui/Cargo.lock` 의 talk-core 버전(0.8.5 → 0.8.6)을 고쳐 썼다. 저장소 파일을 남기지 않으려고 `git checkout -- gui/Cargo.lock` 으로 되돌렸다.
+
+## 4. herdr-app check
+
+실행: `herdr-app check herdr-app/mods/herdr-talk`
+
+- 결과: check passed.
+- 경고: 기존과 같다. mod 가 `hc.exe` 를 실제로 실행하고, 리로드 중 멈춘 스크립트 작업이 있다는 경고가 나왔다.
+
+## 5. node --check (JS)
+
+실행: ESM 문법이라 임시 `.mjs` 복사본(저장소 밖 scratchpad)에 대해 `node --check`.
+
+- `herdr-app/mods/herdr-talk/main.js`: 통과
+
+## 6. 짧은 실행 확인 (실패)
+
+실행: `cd python && python -X utf8 src/talk.py --help`
+
+- 결과: exit 1, `ModuleNotFoundError: No module named 'herdr_api'`.
+- 위치: `python/src/talk.py:27` (1번과 같은 원인).
+- 이 짧은 실행 때문에 talk 의 실제 시작 경로(채팅 TUI, `talk.py run`)도 같은 이유로 실행되지 않는다.
+
+## 요약
+
+| 항목 | 결과 |
+|---|---|
+| Python 단위 테스트 | 실패 (import 오류 11개 모듈, 원인 grid_path) |
+| Rust 워크스페이스 | 통과 (67 + 213) |
+| GUI | 통과 (32) |
+| herdr-app check | 통과 |
+| node --check | 통과 |
+| 짧은 실행 | 실패 (같은 원인) |
+
+---
+
+# 키 동작 점검: herdr-talk (2026-12-10)
+
+방법: TUI 는 `python/src/extend/screen.py` 의 `on_key` 와 `python/src/extend/settings_form.py` 의 `FirstRun.on_key` 에 키 문자열을 넣어 확인했다. Rust TUI 와 GUI 는 코드와 기존 단위 테스트로 확인했다. 점검 스크립트는 저장소 밖(scratchpad `key_tk.py`)에 두었다. 실행: `python key_tk.py`.
+
+## 결과 요약 (Python TUI 18개 검사 전부 통과)
+
+| 항목 | Python TUI | Rust TUI | GUI (`gui/src/extend/mod.rs`) |
+|---|---|---|---|
+| (1) Ctrl+Q → 확인 → y 종료 | 통과 (`screen.py:269-271` 질문, `:254-256` y 만 종료) | 통과 (`screen.rs:42-44` 질문, `:53-56` 질문 설정, 단위 테스트 `ctrl_q_asks_then_only_y_leaves` 통과) | 코드 확인 (`mod.rs:217-222` 질문, `:228-232` y 면 Close). 실행은 미검증 |
+| (1) 다른 키면 취소 | 통과 (`:254-256`, 취소하고 입력 안 함) | 통과 (`screen.rs:42-44`, 같은 테스트) | 코드 확인 (`mod.rs:228-233`, y 가 아니면 질문만 끔) |
+| (2) Ctrl+H 로 도움말 열림 | 통과 (`screen.py:266-268`, Windows 는 Ctrl 이 눌린 경우만) | 통과 (`screen.rs:58`, 단위 테스트 `ctrl_h_opens_the_help_and_only_esc_closes_it`) | 코드 확인 (`mod.rs:317-319`) |
+| (2) Ctrl+H 로는 닫히지 않음 | 통과 (`:262-265` 도움말 중 Ctrl+H 는 무시) | 통과 (`screen.rs:46-51`, 같은 테스트) | 코드 확인 (`mod.rs:317` 은 열기만 함) |
+| (3) Esc 는 도움말, 대화상자, 목록만 닫음 | 통과 (`:263-264` 도움말만 닫음, Esc 혼자서는 종료 없음) | 통과 (`screen.rs:47-48`, Esc 에 해당하는 종료 분기 없음) | 코드 확인: Esc 는 도움말 `mod.rs:446-447`, 확인 창 `:462`, 설정 창 `relay_form.rs:539` 만 닫는다. 프로그램을 닫는 `ViewportCommand::Close` 는 y 확인(`mod.rs:231`) 한 곳뿐 |
+| (4) ✕ 와 Ctrl+Q 가 같은 확인 창 | 해당 없음 | 해당 없음 | 코드 확인: ✕ 는 `mod.rs:212-215` 에서 닫기를 취소하고 질문 상태를 켠다. Ctrl+Q 도 `:217-218` 에서 같은 질문 상태를 켠다. 같은 창 `:235-238`(문구 `quit.confirm`). 실제 ✕ 클릭은 미검증 |
+| 첫 실행 화면: Esc 는 종료 안 함, Ctrl+Q 는 확인 후 y 종료 | 통과 (FirstRun 검사 5개) | 통과 (`first_run.rs` 테스트 `escape_and_ctrl_c_do_not_quit_and_ctrl_q_asks_first`) | 해당 없음 |
+| Ctrl+C, Ctrl+D 는 종료 안 함 | 통과 | 통과 (`screen.rs` 테스트 `typing_and_control_keys`) | GUI 에는 Ctrl+C 처리가 없음 |
+
+Rust 단위 테스트는 이번 실행에서 `cargo test --workspace` 로 통과했다 (herdr-talk 67, talk-core 213).
+
+## herdr-app mod (`herdr-app/mods/herdr-talk/main.js`)
+
+- `:73` `on_key_down`: Ctrl+Q 면 `askClose()` (`:14`, 확인 창). Esc 와 Ctrl+H 는 이 카드에 분기가 없다.
+- 미검증: 실제 확인 창 표시와 ✕ 버튼. 창 ✕ 는 호스트가 그리므로 mod 가 가로챌 수 없다 (stockpulse 와 같은 이유).
+
+## 실패와 미검증
+
+- **Python 단위 테스트 (`python -m unittest discover -s tests`)**: 1번 점검 기록(같은 파일)에서 이미 실패로 적었다. `talk.py` 가 `herdr_api` 를 찾지 못해서 `test_screen.py`, `test_talk.py` 등 11개 모듈이 import 에 실패한다. 이번 키 점검은 `extend/screen.py` 를 직접 불러서 수행했으므로 talk.py 의 import 실패의 영향을 받지 않았다. 원인과 위치는 `python/src/talk.py:27` 과 `python/src/grid_path.py:32` 다 (herdr-dock-grid 의 `src/extend` 를 `sys.path` 에 넣지 않음).
+- **미검증 (직접 눌러 봐야 함)**: GUI 에서 Ctrl+Q 와 ✕ 의 실제 확인 창 표시, Ctrl+H 와 Esc 의 실제 동작, Rust TUI 의 실제 화면 (`cargo test` 는 상태 로직만 확인).
+- **환경 참고**: stockpulse 와 talk 는 `i18n` 같은 플랫 모듈 이름을 쓴다. 두 `src` 를 한 프로세스의 `sys.path` 에 함께 넣으면 한쪽 `i18n` 이 쓰이므로, 점검 스크립트는 저장소별로 따로 실행했다.
+
+---
+
+# 문제 수정 기록: herdr-talk grid_path (2026-12-10)
+
+## 원인
+- `python/src/grid_path.py` 가 herdr-dock-grid 의 `src` 만 `sys.path` 에 넣었다.
+- herdr-dock-grid 의 `herdr_api` 는 `src/dockgrid_extend/herdr_api.py`, `dock_layout` 은 `src/dockgrid_core/dock_layout.py` 에 있다. 그래서 `python/src/talk.py:27` 의 `import herdr_api` 가 `ModuleNotFoundError` 로 실패했다.
+
+## 고친 파일
+- `python/src/grid_path.py`: `grid_src`(src), `grid_src/dockgrid_core`, `grid_src/dockgrid_extend` 를 존재하는 경우에만 `sys.path` 에 넣는다. 패키지 폴더 이름은 현재 herdr-dock-grid 작업 트리의 이름(`dockgrid_core`, `dockgrid_extend`)을 따랐다. 그 저장소의 이름이 바뀌면 이 목록도 바꿔야 한다. 이름 수정(dev5 작업)이 최종본인지는 확인하지 못했다.
+
+## 재테스트
+- `python -c "import grid_path, herdr_api, dock_layout"` (python/src 에서) → 통과. `herdr_api` 는 `herdr-dock-grid/src/dockgrid_extend/herdr_api.py` 에서 로드됨.
+- `cd python && python -m unittest discover -s tests -p "test_*.py"` → Ran 310 tests, OK (이전 실패 11개 모듈 포함, 이전 기록은 150 실행 / 11개 import 오류).
+- `cd python && python -X utf8 src/talk.py --help` → 종료 코드 0 (usage 출력). 이전에는 종료 코드 1.
+- Rust 와 GUI 는 이번 수정과 무관하므로 다시 돌리지 않았다.
+
+---
+
+# 전체 테스트: herdr-talk (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| Python 단위 테스트 | `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 310, OK |
+| Rust 워크스페이스 | `cd rust && cargo test --workspace` | 통과: herdr-talk 67, talk-core 213, 실패 0 |
+| GUI | `cd gui && cargo test` | 통과: 32, 실패 0 |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-talk` | 통과 (check passed) |
+| JS 문법 | `node --check` 를 `herdr-app/mods/herdr-talk/main.js` 의 ESM 복사본에 대해 실행 | 통과 |
+
+- 실패: 없음.
+- 경고 (실패 아님): herdr-app check 가 `hc.exe` 를 실제로 실행한다는 경고와 리로드 중 끝나지 않은 스크립트 작업 1개 경고.
+- 참고: cargo 가 `gui/Cargo.lock` 을 고쳐 썼다. 저장소 파일을 남기지 않으려고 `git checkout -- gui/Cargo.lock` 으로 되돌렸다.
+- 참고: `node --check` 는 임시 `.mjs` 복사본(저장소 밖)으로 실행했다.
+
+---
+
+# 파일 이동 기록: herdr-talk python (2026-12-10)
+
+## 옮긴 파일과 이유
+| 파일 | 이전 | 이후 | 이유 |
+|---|---|---|---|
+| `talk.py` | `src/` | `src/extend/` | 진입점(main). 명령줄, 창과 pane 실행, 키 루프를 담당하므로 바깥과 맞닿는 extend 에 둔다 |
+| `i18n.py` | `src/` | `src/core/` | 번역 조회(`t`)와 언어 전환 상태. 화면 그리기와 키를 다루지 않으므로 core 에 둔다. 다만 OS 로캘과 설정 파일을 읽는다 (아래 참고) |
+| `locales/*.json` | `src/` | `src/core/locales/` | `i18n.py` 가 `Path(__file__).parent / "locales"` 로 읽으므로 같은 폴더에 둔다 |
+| `grid_path.py` | `src/` | `src/extend/` | `herdr plugin list` 를 실행하고 `sys.path` 를 바꾸는 외부 호출이므로 extend 에 둔다 |
+
+## 맞춘 참조
+- `python/herdr-plugin.toml`: `src/talk.py` 10곳을 `src/extend/talk.py` 로 바꿨다 (command 경로).
+- `python/src/extend/talk.py`: `src/` 를 `sys.path` 에 넣고, `from extend import grid_path`, `from core.i18n import t`. 분할 pane 의 작업 디렉터리는 예전과 같은 `src/` 로 유지했다 (동작 불변).
+- `python/src/extend/dock_block.py`, `screen.py`, `settings_form.py`, `tui.py`: `from i18n import` → `from core.i18n import`. `dock_block.py` 는 `from extend import grid_path`.
+- `python/build-py-tui.bat`: 엔트리를 `src\extend\talk.py`, 데이터를 `src\core\locales;core\locales` 로.
+- `python/run-py-tui.bat`, `run-py-tui-test.bat`, `python/scripts/open-plugin.bat`: `src\extend\talk.py run`.
+- `herdr-app/mods/herdr-talk/main.js`: `TALK` 경로를 `python/src/extend/talk.py` 로 (mod 의 호출 경로).
+- 테스트: `import talk` → `from extend import talk`, `import i18n` / `from i18n import` → `core.i18n`, 로캘 경로 → `parents[1] / "core" / "locales"`. `test_core_boundary.py` 의 금지 목록 항목은 `i18n` → `core.i18n` 으로 바꿨다.
+
+## 참고 (판단이 애매한 부분)
+- `i18n.py` 는 번역 조회만 하는 것이 아니라 OS 로캘(`locale`, 환경 변수)과 설정 파일(`config.json`)을 읽는다. 기준에 따라 core 에 두었지만, 엄밀하게는 외부 접근이 있다. 설정 파일 읽기를 extend 로 빼는 것은 동작을 바꾸므로 이번에는 하지 않았다.
+- `tests/test_core_boundary.py` 는 core 가 화면과 번역 모듈을 import 하지 않는다는 것을 확인한다. 이제 `core.i18n` 을 금지 목록에 두었다. 현재 core 모듈은 `core.i18n` 을 import 하지 않는다 (통과).
+
+## 재테스트 (이동 후)
+- `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 310 tests, OK
+- `cd python && python -X utf8 src/extend/talk.py --help` → 종료 코드 0 (usage 출력)
+- `herdr-app check herdr-app/mods/herdr-talk` → check passed
+- 참고: `run-py-tui.bat` 과 `build-py-tui.bat` 은 실행하지 않았다 (대화형 TUI 와 PyInstaller 빌드). 경로만 맞췄다.
+
+## 다른 저장소에 남은 옛 경로 (이번 작업 범위 밖)
+- `herdr-dock-grid/herdr-app/mods/dock-grid/main.js` 의 `TALK_PY` 가 `python/src/talk.py` 를 가리킨다. 이 경로는 이제 없으므로 그 저장소에서 고쳐야 한다.
+
+---
+
+# 옛 경로 정리: docs (2026-12-10)
+
+## 고친 파일과 줄 수 (`git diff --numstat` 기준, 추가/삭제)
+| 파일 | 추가 | 삭제 | 내용 |
+|---|---|---|---|
+| `docs/configuration.md` | 1 | 1 | 실행 명령 `python src/talk.py run` → `python src/extend/talk.py run` |
+| `docs/ui-style.md` | 1 | 1 | 제목의 파일 경로 `python/src/talk.py` → `python/src/extend/talk.py` |
+| `docs/development.md` | 7 | 5 | Python 구조 그림을 `core/` `extend/` 로 바꿈. Rust 구조 그림의 herdr-talk 파일 경로를 실제 위치로 고침 (`src/core/control.rs`, `src/extend/screen.rs`, `src/core/dock.rs`, `src/core/herdr_api.rs`) |
+| `docs/improvements.md` | 8 | 6 | 파일 경로와 줄 번호를 현재 파일 기준으로 고침 (아래 참고) |
+
+`docs/todo.md` 는 건드리지 않았다 (완료 기록은 역사, 열린 항목 확인은 아래 참고).
+
+## improvements.md 에서 맞춘 것과 확인 메모
+- `grid_path.py` → `python/src/extend/grid_path.py`
+- `talk.py` 의 `herdr_cli` / `open_chat`: `python/src/extend/talk.py:68-69`, `:72`, `:80-81` (이전 `:552-557`, `:571-572`)
+- `herdr_api.py` → herdr-dock-grid 의 `dockgrid_extend/herdr_api.py:51` (`cli`), `:138` (`request`)
+- 전송: `python/src/core/chat.py:428-434` (전송 루프), `python/src/core/net.py:28`, `:169` (3초 제한)
+- 보낸 사람 이름: `python/src/core/net.py:140`, `python/src/core/names.py:78`
+- 입장 알림: `python/src/core/chat.py:599`
+- `_listen_loop`: `python/src/core/chat.py:489`
+- 확인 메모 (주장은 그대로 두고 표시만 함):
+  - "`herdr_cli` 에 제한 시간이 없다": 현재 `herdr_api.cli` 에 `cli_timeout()` 제한이 있다 (`dockgrid_extend/herdr_api.py:64`). `request` 는 다시 보지 않았다.
+  - "`src/talk.py:535` 의 broad except": 현재 코드에 해당 문구가 없다.
+  - "메시지를 하나씩 보낸다": 지금은 `ThreadPoolExecutor` 로 최대 8명에게 동시에 보낸다 (이미 "→ 완료" 로 적혀 있음).
+
+## 링크 확인
+- 네 문서의 마크다운 링크 11개를 검사했다. 깨진 링크 없음.
+
+## 남은 것 (이번 범위 밖)
+- `docs/development.md` 의 Rust 구조 그림 중 `talk-core` 항목과 나머지는 실제 파일과 맞는 것만 확인했다 (`net.rs`, `chat.rs`, `store.rs`, `text.rs`, `i18n.rs`, `locales/`).
+- `docs/todo.md` 의 열린 항목 중 옛 경로는 확인하지 않았다 (요청은 완료 기록을 건드리지 말라는 것이었고, 열린 항목 경로 확인은 하지 않았다).
+- 다른 저장소: `herdr-dock-grid/herdr-app/mods/dock-grid/main.js` 의 `python/src/talk.py` 경로는 아직 옛 경로다 (앞의 기록 참고).
+
+---
+
+# 문서 업데이트: herdr-talk (2026-12-10)
+
+## 고친 파일 (이번 작업; 줄 수는 `git diff --numstat` 추가/삭제, 같은 파일의 앞선 수정 포함)
+| 파일 | 추가/삭제 | 내용 |
+|---|---|---|
+| `docs/configuration.md` | 2/2 | `serve` 설명: Ctrl+C 로 끝난다고 쓴 것을 "키 입력 없음, 종료 신호나 shutdown 요청으로 끝남 (터미널 Ctrl+C 는 종료 신호)" 로 |
+| `docs/readme-extras.md` | 6/6 | 같은 `serve` 설명(영문). 링크 5개의 `docs/` 접두사 제거 (이 파일은 docs/ 안에 있어서 `docs/docs/...` 로 깨져 있었음) |
+| `docs/readme-extras.ko.md` | 6/6 | 같은 `serve` 설명(한국어). 링크 5개의 `docs/` 접두사 제거 |
+| `docs/usage.md` | 1/1 | `serve` 설명 |
+| `docs/usage.ko.md` | 1/1 | `serve` 설명 |
+| `docs/rust-roadmap.md` | 1/1 | 옛 `dock_layout.py` → `dockgrid_core/dock_layout.py` (herdr-dock-grid) |
+| `docs/improvements.md` | 9/7 | 열린 항목 18행: 옛 `src/talk.py:535` 에 "현재 코드에 없음" 표시. 앞선 줄 번호 정리 포함 |
+| `docs/todo.md` | 3/3 | 열린 항목만: dev2 줄의 `talk.py` → `python/src/extend/talk.py`, `phone.py` → `python/src/core/phone.py`, SAS 구현 위치(`python/src/talk.py` → `core/chat.py`, `core/store.py`). `[x]` 항목은 건드리지 않음 |
+
+- 파일 구조: `development.md`, `configuration.md`, `ui-style.md` 는 앞선 작업에서 이미 맞춤. 이번에 확인: 깨진 옛 Python 경로 없음 (`src/i18n.rs` 는 talk-core 의 실제 파일).
+- 키: 종료는 Ctrl+Q(y 확인), Ctrl+C 로 TUI 종료 안 함, 도움말은 Ctrl+H/Esc. `q` 로 종료하는 표기는 없음. 남은 Ctrl+C 표기는 `serve` 모드(화면 없음)의 신호 종료뿐이다 — 위 표에서 문장만 정확하게 고쳤다. **판단 필요**: 화면 없는 모드에도 "Ctrl+C 로 종료하지 않음"을 적용할지는 결정이 필요하다.
+- 한국어/영어 문서의 키 설명은 같은 내용이다. `README.md` 와 `README.ko.md` 는 키 설명이 이미 맞다.
+- 버전: 문서에는 현재 버전 문자열이 없다 (`todo.md` 의 `0.8.5 (2026-11-24)` 는 역사 기록이라 그대로). `python/herdr-plugin.toml` 은 0.8.7, `rust/herdr-plugin.toml` 은 0.8.6 이다. **판단 필요**: 두 판의 버전이 다르다.
+
+## 링크 확인
+- README*.md 와 docs/*.md 의 마크다운 링크 97개 검사: 깨진 링크 0 (파일 존재 기준. `#앵커` 는 확인하지 않음).
+
+---
+
+# 운영체제별 안내: herdr-talk (2026-12-10)
+
+## 고친 파일 (줄 수는 `git diff --numstat` 추가/삭제, 이 작업 전 수정이 섞여 있을 수 있음)
+| 파일 | 추가/삭제 | 내용 |
+|---|---|---|
+| `README.md` | 3/1 | 요구 사항에 Python 명령 안내 추가 (Windows `python`, Linux·macOS `python3`, `herdr-plugin.toml` 과 같음) |
+| `README.ko.md` | 3/1 | 같은 안내 (한국어) |
+| `docs/usage.md` | 5/2 | 시작 명령에 Windows action `open-windows` 추가, entrypoint `chat-windows`(Windows) 추가. 키 표 아래 "OS별 키" 항목 추가 |
+| `docs/usage.ko.md` | 5/2 | 같은 내용 (한국어) |
+| `docs/development.md` | 8/6 | 테스트 명령을 Windows `python` / Linux·macOS `python3` 로 나눔 |
+| `docs/configuration.md` | 2/2 | 실행 명령을 Windows / Linux·macOS 로 나눔 (`-X utf8` 포함, `plugin.toml` 과 같음) |
+
+## 확인 내용
+- 명령은 `python/herdr-plugin.toml` 과 같다: Windows 는 `python`, Linux·macOS 는 `python3`, 모두 `-X utf8`. action 은 Linux·macOS `open`, Windows `open-windows`. pane entrypoint 는 `chat`, `chat-windows`.
+- 키 (코드 확인):
+  - Windows 는 `msvcrt` 로 키를 읽고, Backspace 와 Ctrl+H 가 같은 코드(`\x08`)라서 Ctrl 이 눌렸을 때만 도움말로 본다 (`python/src/extend/screen.py`).
+  - Linux·macOS 는 `tty.setraw` 로 읽는다 (`python/src/extend/tui.py`). Ctrl+letter 는 같은 코드다.
+  - Cmd(macOS) 키를 처리하는 코드는 없다.
+- 미검증: macOS 와 Linux 에서의 키 동작 전부. 실행하지 않았고 코드만 읽었다 (문서에 "미검증"으로 적음).
+
+## 링크 확인
+- 이번에 링크를 추가하지 않았다. 이전 검사(97개, 깨진 링크 0) 이후 링크 변경 없음.
+
+---
+
+# 재테스트 회차: herdr-talk (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| Python 단위 테스트 | `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 310, OK |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-talk` | 통과 (check passed) |
+| 옛 경로 확인 (`docs/improvements.md:18`) | 파일 읽기 | 확인만 함. 18행의 `src/talk.py:535` 는 "옛 `src/talk.py:535`" 로 표시되어 있고, 현재 코드에 없다는 확인 메모가 19행에 있다. 현재 파일은 `python/src/extend/talk.py` 이고 `python/src/talk.py` 는 없다. 옛 경로 표시는 맞다 |
+
+- 실패: 없음.
+- 실패 원인이 있는 항목 없음. 코드는 고치지 않았다.
+
+---
+
+# 회차: herdr-talk (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| 단위 테스트 | `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 310, OK |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-talk` | 통과 (check passed) |
+
+- 실패: 없음.
+- 인트로: talk 에는 `src/extend/intro.py` 가 없고 인트로 실행 확인 대상이 아니다.
+- 문서: 공용 인트로를 쓴다는 설명은 talk 문서에 없다. `docs/improvements.md:18` 의 옛 `src/talk.py:535` 는 옛 경로 표시로 맞다 (확인만).
+
+---
+
+# herdr-talk mod 창 설정 (2026-12-11)
+
+- `herdr-app/mods/herdr-talk/mod.json`: `overlay` 를 `{ "kind": "window", "key": "herdr-talk", "width": 360, "height": 210 }` 로 (이전: `kind: popup`).
+- 확인: `herdr-app check herdr-app/mods/herdr-talk` → check passed. 단위 테스트 `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 310, OK.
+- `herdr-app do mod.open --name herdr-talk` 후 `herdr-app shot`: 채팅 창(`herdr-talk · drag to move`) 이 떴다. mod 카드는 채팅 창을 연 뒤 스스로 닫히도록 설계되어 있다 (`main.js:40`, `:57-61`). 포커스 잃을 때 동작은 미검증.
+- 확인하는 동안 연 채팅 터미널 `t45` 가 남아 있다.
+
+---
+
+# 채팅 터미널 재사용 조건 수정: herdr-talk mod (2026-12-11)
+
+## 바꾼 것
+- `herdr-app/mods/herdr-talk/main.js`: `reusable(t)` 를 추가했다. 재사용 조건은 `state === "live"` 이고 `exit_code === null` 이고 `argv` 에 현재 `python/src/extend/talk.py` (`TALK`) 가 있을 때만이다.
+- `openChat` 은 조건에 맞으면 그 터미널을 쓰고, 맞지 않으면 `hc kill herdr-talk-chat` 과 `hc rm herdr-talk-chat` 을 한 뒤 `hc run` 으로 새로 만든다.
+- dock-grid 의 `openTalkChat` 은 아직 같은 규칙을 쓰지 않는다. 그 수정은 dev5 가 맡는다 (이번 회차에서 건드리지 않음).
+
+## 확인
+- `herdr-app check herdr-app/mods/herdr-talk` → check passed.
+- 옛 경로 터미널 재현: `hc run --bg --name herdr-talk-chat ... python -c "import time; time.sleep(900)" C:/work/app/herdr-talk/python/src/talk.py` (live, `exit_code: null`, argv 에 옛 경로).
+  - `herdr-app do mod.open --name herdr-talk` 후: 옛 터미널은 재사용되지 않았다. 새 터미널이 `python -X utf8 C:/work/app/herdr-talk/python/src/extend/talk.py run` 으로 떴다.
+- 종료된 터미널 재현: `hc run ... python -c "print('done')"` (state `finished`, `exit_code: 0`).
+  - `mod.open` 후: 새 live 터미널이 떴다.
+- 정상 경로 창 확인: `herdr-app shot` 에서 채팅 창 `herdr-talk · drag to move` 에 TUI 첫 실행 화면이 보였다.
+- `herdr-app status` 의 errors 는 비어 있었다.
+
+## 남은 것
+- 확인에 쓴 채팅 터미널(최종 `t4j`)이 살아 있다. 확인 후 정리는 하지 않았다.
+- dock-grid 의 `openTalkChat` 에는 같은 규칙이 아직 없다 (dev5 작업).
+
+---
+
+# 채팅 창 제목줄 알림: talk-bar (2026-12-11)
+
+## 바꾼 것
+- `~/.config/herdr-app/mods/talk-bar/main.js` (사용자 설정 폴더, 저장소 밖. 이 mod 는 저장소에 없고 herdr-app 설정에 있다). 이전 내용은 `scratchpad/talk-bar.main.js.bak` 에 백업했다.
+- `init` 에서 `shared("talk-notice")` 를 기준값으로 읽고, `cx.timer.every(400)` 으로 값을 확인한다. 값이 바뀌면 3초(`NOTICE_MS`) 동안 제목줄 오른쪽(✕ 왼쪽)에 "창을 직접 닫아 주세요 (✕)" 를 강조색(`t.accent`)으로 보여 주고, `cx.timer.after` 로 다시 그려서 사라지게 했다.
+- 시작할 때 이미 있던 값은 알림으로 보지 않는다.
+- 신호를 보내는 쪽(dock 의 `toggleMod`, `setShared("talk-notice", Date.now())`)은 dock-grid 저장소에 이미 있다 (dev5 영역). 이번 작업에서 건드리지 않았다.
+
+## 확인
+- `herdr-app check ~/.config/herdr-app/mods/talk-bar` → check passed (리로드 경고 1: `cx.timer.every` 작업이 남았다는 안내, 실패 아님).
+- `herdr-app check herdr-app/mods/herdr-talk` → check passed.
+- 신호 재현: 임시 테스트 mod(`talk-notice-test`, 열리자마자 `setShared("talk-notice", Date.now())` 후 스스로 닫음)를 `mod.open` 으로 열었다. 채팅 창(`herdr-talk`)이 열린 상태에서:
+  - 신호 직후 `herdr-app shot`: 제목줄 오른쪽에 "창을 직접 닫아 주세요 (✕)" 가 강조색으로 보였다.
+  - 6초 뒤 `herdr-app shot`: 같은 자리에서 사라졌다.
+- 테스트 mod 폴더는 지웠다. `herdr-app status` errors 는 비어 있었다.
+
+## 남은 것
+- 확인에 쓴 채팅 터미널과 채팅 창이 살아 있다 (`herdr-talk-chat`).
+- talk-bar 는 저장소 밖 설정 폴더에 있다. 저장소로 옮길지 정해야 한다 (ai-feedbag 과 같은 `mods/` 구조로 옮기는 안).
+
+---
+
+# talk-bar: 열림 표시 키 (mod-open:herdr-talk) (2026-12-11)
+
+## 바꾼 것 (`~/.config/herdr-app/mods/talk-bar/main.js`, 저장소 밖; 이전 파일은 `scratchpad/talk-bar.before-open-key.js`)
+- `init` 에서 `setShared("mod-open:herdr-talk", "open")`. dock 의 `TALK_KEY` 와 같은 키다. dock 은 이 값이 참이면 창이 열린 것으로 본다.
+- `close(cx)` 에서 `setShared("mod-open:herdr-talk", null)`. 창이 닫힐 때 호출된다 (gpui-kit `View.close`).
+- ✕ 버튼의 `on_click` 에서도 같은 값을 `null` 로 지우고 `closeOverlay` 를 부른다.
+- `talk-notice` 표시 기능은 그대로다 (3초 표시, 강조색).
+
+## 확인 (herdr-app shot 과 probe)
+- 확인용 probe 창(`talk-probe`, 임시 mod)은 `mod-open:herdr-talk` 값을 화면에 그대로 보여 준다. 확인 뒤 지웠다.
+- 창 열기 (`mod.open --name herdr-talk`): probe 에 `mod-open:herdr-talk = open` (`k1`, `k2`).
+- dock 버튼을 누른 경로 흉내: 임시 mod(`talk-dock-press`)가 dock 의 `toggleMod` 와 같은 판단을 한다 (`if (shared(TALK_KEY)) setShared("talk-notice", …)`). 창 제목줄에 "창을 직접 닫아 주세요 (✕)" 가 떴다 (`k2`). 시간이 지나면 사라지는 동작은 앞선 회차에서 확인했다.
+- ✕ 로 닫기: 채팅 창의 ✕ 를 마우스로 실제 클릭했다 (화면 좌표 1667,513, `click_x.ps1`). 창이 닫혔고 probe 가 `mod-open:herdr-talk = null` 로 바뀌었다 (`c_k6`).
+- 다시 열기: `mod.open --name herdr-talk` 후 창이 다시 떴고 probe 가 `open` 이었다 (`c_k7`).
+- 참고: `herdr-app do overlay.close --id herdr-talk-chat` 은 `ok` 를 돌려줬지만 창은 닫히지 않았다. 창 id 가 `herdr-talk-chat` 키가 아니라서 생긴 일이다 (talk-bar 의 문제가 아님). 창 ✕ 는 실제 클릭으로 확인했다.
+- 한계: dock 버튼 자체는 자동으로 누르지 못했다. 위 흉내는 dock 의 코드 경로(`TALK_KEY` 판단과 `talk-notice` 보내기)를 따른 것이다. 실제 dock 버튼 클릭은 사용자가 확인해야 한다.
+- 정리: probe 와 dock-press 테스트 mod 폴더를 지웠다. `herdr-app status` errors 는 비어 있다.
+- 확인: `herdr-app check ~/.config/herdr-app/mods/talk-bar` → check passed. `herdr-app check herdr-app/mods/herdr-talk` → check passed.
+
+---
+
+# 긴급 점검: 채팅 창 "창을 직접 닫아 주세요 (✕)" 경고가 안 뜸 (2026-12-11)
+
+## (1) talk-bar 가 화면에 보이는가: 보인다
+- 채팅 창 제목줄 바 (`herdr-talk · drag to move` 와 ✕) 가 화면에 보였다 (`herdr-app shot`). 바의 높이는 layout 의 `size: { px: 26 }` (dock-grid `openTalkChat`, talk `openChat` 둘 다 같음) 이다.
+- layout 과 talk-bar render 에는 문제가 없었다.
+
+## (2) dock 신호를 넣으면 경고가 뜨는가: 안 뜬다 (dock 쪽 원인 추정)
+- 공유 상태 파일 `~/.config/herdr-app/shared.json` 을 직접 읽었다 (임시 mod 없이):
+  - 창을 연 뒤 `mod-open:herdr-talk` = `"open"` (talk-bar `init` 이 씀). 값은 정상이다.
+  - 그 상태에서 dock 의 talk 아이콘을 실제 마우스로 눌렀다 (좌표 1750,955 와 1752,957). `talk-notice` 가 바뀌지 않았고, 키 값도 `open` 그대로였다. dock 이 `openTalkChat` 을 다시 실행했다면 값이 창 id 로 바뀌었어야 하므로, 이 클릭은 dock 의 `toggleMod` 분기 어디에도 도달하지 않은 것으로 보인다.
+  - 창을 닫은 상태에서 dock 을 누르면 창이 열린다 (앞선 확인에서 `talk-notice` 가 바뀐 적은 있다, 01:20:22 — 그때 키가 `open` 이었다).
+- 같은 talk-bar 로 신호를 `setShared("talk-notice", Date.now())` 로 직접 넣었을 때는 제목줄에 "창을 직접 닫아 주세요 (✕)" 가 3초 떴다 (앞선 회차, 테스트 mod 로 보냄). 즉 talk-bar 의 알림 표시는 동작한다.
+- 원인 추정: dock 의 `toggleMod("herdr-talk")` 에서 창이 열린 상태일 때 `shared(TALK_KEY)` 를 읽는 쪽 (dock-grid `main.js:58`), 또는 그 클릭 자체. dock 쪽 코드는 dev5 담당이라 이번에는 고치지 않았다.
+- 확인하지 못한 것: dock 의 내부 `shared` 값(프로세스 안의 값), 클릭이 dock 탭에 닿았는지의 직접 증거.
+
+## (3) 대안 (검토만, 구현하지 않음)
+- A. dev5 가 `toggleMod` 의 talk 분기에서 `shared(TALK_KEY)` 읽기를 확인하고, 필요하면 열림 여부를 `mod-open:herdr-talk` 값(talk-bar 가 쓰는 `"open"`)으로 판단하게 한다. 가장 작은 수정이다.
+- B. talk-bar 의 `init` 에서 키가 이미 `open` 이면 (이전 창이 살아 있다는 뜻) 알림을 한 번 띄우는 방식. 다시 열기 과정에서 이전 창이 닫히며 키를 `null` 로 지우는 순서에 따라 결과가 달라서 확실하지 않다.
+- C. 채팅 TUI(talk.py) 의 입력줄 위 상태 줄에 같은 문구를 출력한다. 키 입력은 보내지 않는다. 다만 신호를 talk 프로세스가 읽을 방법(파일이나 control 채널)이 따로 필요하다. 지금 구조에서는 바로 되지 않는다.
+
+## 정리
+- 이번 회차에 만든 임시 캡처, 크롭, 클릭 스크립트는 지웠다. 임시 mod (talk-probe, talk-dock-press, talk-notice-test) 는 만들지 않았거나 이미 지운 상태다 (폴더 개수 0).
+- `herdr-app check ~/.config/herdr-app/mods/talk-bar` → 아래 기록 참고 (이번 회차에서는 talk-bar 코드를 바꾸지 않았다).
+- 결과: `herdr-app check ~/.config/herdr-app/mods/talk-bar` → check passed (이번 회차에 talk-bar 코드는 바꾸지 않았다).
+
+---
+
+# talk-bar 알림 문구와 깜빡임 시간 (2026-12-11)
+
+## 바꾼 것 (`~/.config/herdr-app/mods/talk-bar/main.js`, 저장소 밖)
+- 문구: "창을 직접 닫아 주세요 (✕)" → "창을 직접 닫아 주세요" (`NOTICE_TEXT`).
+- 깜빡임: 신호가 오면 `cx.timer.every(BLINK_MS = 500)` 로 표시와 숨김을 번갈아 한다. 시간이 다 되면 (`NOTICE_MS = 5000`) 타이머를 `cancel()` 하고 문구를 숨긴다. 신호 감지, 열림 표시 키 (`mod-open:herdr-talk`) 는 그대로다.
+- 이전 3초 버전은 `scratchpad/talk-bar.before-blink.js` 에 백업했다.
+
+## 확인
+- `herdr-app check ~/.config/herdr-app/mods/talk-bar` → check passed.
+- dock 버튼 (실제 마우스 클릭, 창이 열린 상태) 으로 신호를 보낸 뒤 약 0.3초 간격으로 25장 캡처:
+  - 신호 감지 시각 01:38:01.873 (`talk-notice` 가 바뀜).
+  - 1~9번 프레임: 문구가 켜짐/꺼짐을 번갈아 보였다 (켜짐 2, 3, 6, 8번; 꺼짐 1, 4, 5, 7, 9번). 약 0.5초 간격 깜빡임 확인.
+  - 12, 13번 프레임 (신호 후 약 5.7초, 6.1초): 문구가 없었다. 5초 뒤 멈춤 확인.
+  - 10, 11번 (약 4.4초, 5.0초) 은 꺼짐 구간이었다.
+- 참고 (확인하지 못한 것):
+  - dock 버튼 클릭 여러 번 중 한 번은 `talk-notice` 가 바뀌지 않았다 (01:37:39). 신호 전달이 항상 되는지는 아직 불확실하다. dock 쪽 문제로 본다 (dev5).
+  - 신호 뒤 약 8초 무렵, 그리고 신호 없이 dock 으로 연 뒤 약 25초 뒤에 채팅 창이 저절로 닫혔고 `mod-open:herdr-talk` 는 `null` 이었다. 깜빡임 코드는 신호가 있을 때만 타이머를 만들므로 신호 없는 경우의 닫힘은 깜빡임과 무관하다. 닫힌 원인은 확인하지 못했다.
+- 정리: 이번 회차의 임시 캡처와 스크립트는 지웠다.

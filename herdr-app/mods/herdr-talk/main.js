@@ -1,12 +1,12 @@
 // herdr-app view for herdr-talk: open the chat pane, show or hide the chat block in the dock.
-// Runs the Python edition from this repo (python/src/talk.py), same as the plugin's actions.
+// Runs the Python edition from this repo (python/src/extend/talk.py), same as the plugin's actions.
 // Look copied from gui/src/extend/theme.rs (Green, the GUI's default): square corners, 1px borders, flat, Galmuri11.
 
 import { View, div, svg } from "gpui-kit";
 import { exec, props, closeOverlay, openOverlay } from "herdr";
 
 const ROOT = "C:/work/app/herdr-talk";
-const TALK = ROOT + "/python/src/talk.py";
+const TALK = ROOT + "/python/src/extend/talk.py";
 const PY = ["-X", "utf8", TALK];
 const HC = "C:/Users/user/AppData/Local/Programs/herdr-core/hc.exe";
 const CHAT = "herdr-talk-chat"; // terminal name and window key: one chat at a time
@@ -20,6 +20,13 @@ const C = {
 };
 // Galmuri11 is the GUI's main font (install_korean_font); the host needs it installed to draw it.
 const FONT = "Galmuri11";
+
+// A chat terminal is reusable only when it is live, has not exited (exit_code null), and runs this repo's talk.py now.
+// The dock-grid mod's openTalkChat should apply the same rule (its change is pending, owned by dev5).
+function reusable(t) {
+  if (!t || t.state !== "live" || t.exit_code !== null) return false;
+  return Array.isArray(t.argv) && t.argv.some((a) => String(a).replace(/\\/g, "/") === TALK);
+}
 
 // Runs a talk.py subcommand in the background and reports the first line of its output or error.
 function talk(cmd, cx, label) {
@@ -40,14 +47,23 @@ export default class TalkView extends View {
     this.openChat(cx); // straight to the chat window; this card closes itself
   }
 
-  // The chat runs in a background terminal (reused while it lives) and shows as a draggable window.
+  // The chat runs in a background terminal and shows as a draggable window. The terminal is reused only when it is
+  // reusable(); otherwise it is ended, removed and started again.
   openChat(cx) {
     this.status = "opening chat…";
     cx.notify();
     cx.spawn(async (cx) => {
       const got = await exec(HC, ["get", CHAT, "--json"], { timeout: 15000 }).catch(() => ({ stdout: "" }));
       let id = null;
-      try { const t = JSON.parse(got.stdout); if (t.state === "live") id = t.address; } catch { /* not running yet */ }
+      let old = null;
+      try { old = JSON.parse(got.stdout); } catch { /* no terminal with that name */ }
+      if (reusable(old)) {
+        id = old.address;
+      } else if (old && old.address) {
+        // an exited terminal, or one that runs an old talk.py path: its window would stay empty
+        await exec(HC, ["kill", CHAT], { timeout: 15000 }).catch(() => null);
+        await exec(HC, ["rm", CHAT], { timeout: 15000 }).catch(() => null);
+      }
       if (!id) {
         const r = await exec(HC, ["run", "--bg", "--json", "--name", CHAT, "--no-parent", "--cwd", ROOT, "python", ...PY, "run"], { timeout: 30000 })
           .catch((e) => ({ code: 1, stdout: "", stderr: String(e) }));

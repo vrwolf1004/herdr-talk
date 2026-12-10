@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import talk  # noqa: E402
+from extend import talk  # noqa: E402
 from core.events import Message, Notice  # noqa: E402
 
 

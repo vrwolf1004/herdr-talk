@@ -2,13 +2,13 @@
 
 ## Headless mode and control channel
 
-`herdr-talk serve` runs the chat without a screen, for a GUI or another local program. It ends on Ctrl+C, a termination signal, or a `shutdown` request.
+`herdr-talk serve` runs the chat without a screen, for a GUI or another local program. It has no keys: it ends on a termination signal (a Ctrl+C in the terminal sends one) or on a `shutdown` request.
 
-`run` and `serve` both open a local control channel: a TCP port on `127.0.0.1`, protected by a per-run token. The port and token are written to `control-<pid>.json` in the state folder (readable only by your user) and removed when the chat ends. The commands are `lines`, `peers` and `send`; `serve` also accepts `shutdown`. See [configuration](docs/configuration.md#control-channel).
+`run` and `serve` both open a local control channel: a TCP port on `127.0.0.1`, protected by a per-run token. The port and token are written to `control-<pid>.json` in the state folder (readable only by your user) and removed when the chat ends. The commands are `lines`, `peers` and `send`; `serve` also accepts `shutdown`. See [configuration](configuration.md#control-channel).
 
 ## Windows GUI
 
-`gui/` is a separate Windows app (Rust, eframe) that shows the chat in its own window. It first tries to start `herdr-talk serve` hidden and connect to it; if that fails, it runs the chat inside the window (embedded mode). A start screen with an enter button comes first. Each window is its own chat node. The top bar has a theme select (Dark, Light, Amber, Green) and a CRT checkbox (on by default: scanlines and a bezel). The text uses the Galmuri11 font (`gui/assets`, SIL OFL). See the [usage guide](docs/usage.md#11-windows-gui).
+`gui/` is a separate Windows app (Rust, eframe) that shows the chat in its own window. It first tries to start `herdr-talk serve` hidden and connect to it; if that fails, it runs the chat inside the window (embedded mode). A start screen with an enter button comes first. Each window is its own chat node. The top bar has a theme select (Dark, Light, Amber, Green) and a CRT checkbox (on by default: scanlines and a bezel). The text uses the Galmuri11 font (`gui/assets`, SIL OFL). See the [usage guide](usage.md#11-windows-gui).
 
 ```sh
 cd gui
@@ -23,7 +23,7 @@ cargo run --release
 - Rooms expire 24 hours after creation and cannot be extended; expired joins return `410`. Expiry cleanup is implemented but not deployed.
 - **Deployment blocker:** room RLS is publicly open and create/join requests have no signature verification. Resolve both before deployment.
 
-See [Supabase relay](docs/supabase-relay.md) for the current model and unverified items.
+See [Supabase relay](supabase-relay.md) for the current model and unverified items.
 
 ## Host (방장)
 
@@ -31,9 +31,9 @@ The first node started on a PC is the **host** (named "Host" unless `--name` is 
 
 ## Names
 
-If another peer already uses your name, the node with the larger id adds a number (`Liam` becomes `Liam2`, then `Liam3`). Only peers whose key matches their id are considered, and an automatic rename happens at most once every 60 seconds. See [usage](docs/usage.md#6-names).
+If another peer already uses your name, the node with the larger id adds a number (`Liam` becomes `Liam2`, then `Liam3`). Only peers whose key matches their id are considered, and an automatic rename happens at most once every 60 seconds. See [usage](usage.md#6-names).
 
 ## Language
 
-Chat text follows the PC's language: English, Korean, Russian, French, Spanish, German, or Japanese, otherwise English. Set `HERDR_TALK_LANG` or `"lang"` in `config.json` to override it. See [configuration](docs/configuration.md#language).
+Chat text follows the PC's language: English, Korean, Russian, French, Spanish, German, or Japanese, otherwise English. Set `HERDR_TALK_LANG` or `"lang"` in `config.json` to override it. See [configuration](configuration.md#language).
 

@@ -12,7 +12,9 @@ herdr-talk/                      repository
 │   └── assets/                 Galmuri11.ttf (SIL OFL) and its license
 ├── python/                     Python edition (plugin folder, no build)
 │   ├── herdr-plugin.toml
-│   └── src/talk.py
+│   └── src/
+│       ├── core/              no screen or herdr code: chat state, network, names, records, translations (i18n.py, locales/)
+│       └── extend/            entry point and outside contact: talk.py, screen and keys, dock block, grid_path.py
 └── rust/                       Rust edition (plugin folder)
     ├── herdr-plugin.toml       herdr manifest
     ├── Cargo.toml              workspace
@@ -28,10 +30,10 @@ herdr-talk/                      repository
         │   └── locales/<language>.json
         └── herdr-talk/         the plugin binary
             ├── src/main.rs     command line (run, serve, open, dock), dock block
-            ├── src/control.rs  local control channel (lines, peers, send, shutdown)
-            ├── src/screen.rs   full-screen chat
-            ├── src/dock.rs     dock pane allocation
-            └── src/herdr_api.rs herdr CLI and socket
+            ├── src/core/control.rs  local control channel (lines, peers, send, shutdown)
+            ├── src/extend/screen.rs full-screen chat
+            ├── src/core/dock.rs     dock pane allocation
+            └── src/core/herdr_api.rs herdr CLI and socket
 ```
 
 The plan beyond this is in [rust-roadmap.md](rust-roadmap.md). Paths below are relative to `rust/` unless they start with the repository root.
@@ -104,6 +106,6 @@ Set the same version in `rust/herdr-plugin.toml` and `rust/Cargo.toml` (currentl
 
 - `cd rust && cargo test --workspace`
 - `cd rust && cargo clippy --workspace --all-targets -- -D warnings`
-- `cd python && python -m unittest discover -s tests`
+- Windows: `cd python && python -m unittest discover -s tests`; Linux, macOS: `cd python && python3 -m unittest discover -s tests`
 - GUI changes: `cd gui && cargo build --release`, then open the window once (start screen, theme select, CRT checkbox)
 - Run the chat once and check the changed screen or command.
