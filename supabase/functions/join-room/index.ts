@@ -106,12 +106,14 @@ Deno.serve(async (req) => {
         return jsonResponse(403, { error: "trust 코드가 맞지 않습니다" });
       }
       if (!sameHex(await trustHash(trust, room.trust_salt), room.trust_hash)) {
-        const fails = (room.trust_fails ?? 0) + 1;
-        const locked = fails >= TRUST_FAILS_LIMIT;
-        await supabase.from("rooms").update({
-          trust_fails: locked ? 0 : fails,
-          trust_locked_until: locked ? new Date(Date.now() + TRUST_LOCK_SECONDS * 1000).toISOString() : null,
-        }).eq("code", room_code);
+        // 실패 횟수 증가와 잠금은 DB 한 번의 호출 안에서 행 잠금을 잡고 한다 (migration 0013). 읽고 쓰는 두 단계가 아니다.
+        const { error: failureError } = await supabase
+          .rpc("record_trust_failure", { p_room_code: room_code, p_fail_limit: TRUST_FAILS_LIMIT, p_lock_seconds: TRUST_LOCK_SECONDS })
+          .maybeSingle();
+        if (failureError) {
+          await releaseNonce();
+          return jsonResponse(500, { error: failureError.message });
+        }
         await releaseNonce();
         return jsonResponse(403, { error: "trust 코드가 맞지 않습니다" });
       }

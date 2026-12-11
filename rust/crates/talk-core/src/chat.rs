@@ -505,7 +505,7 @@ impl Chat {
         let saved = crate::relay_settings::load_saved(self.state_dir.as_deref()?);
         (!saved.room_code.is_empty()).then(|| {
             let setup = if saved.setup_code.is_empty() { "-" } else { saved.setup_code.as_str() };
-            format!("room ID: {} · setup code: {setup}", saved.room_code)
+            t("status.room_info", &[("code", saved.room_code.as_str()), ("setup", setup)])
         })
     }
 
@@ -880,9 +880,9 @@ mod tests {
         assert_eq!(chat.room_status(), None, "no saved room yet");
         let saved = crate::relay_settings::Settings { mode: crate::relay_settings::Mode::Supabase, url: "https://example.supabase.co".into(), key: "k".into(), name: "Alice".into(), room_code: "ABCD2345".into(), trust: "12345678".into(), setup_code: "WXYZ6789".into() };
         crate::relay_settings::save(&dir, &saved).unwrap();
-        assert_eq!(chat.room_status().as_deref(), Some("room ID: ABCD2345 · setup code: WXYZ6789"));
+        assert_eq!(chat.room_status(), Some(t("status.room_info", &[("code", "ABCD2345"), ("setup", "WXYZ6789")])));
         crate::relay_settings::save(&dir, &crate::relay_settings::Settings { setup_code: String::new(), ..saved }).unwrap();
-        assert_eq!(chat.room_status().as_deref(), Some("room ID: ABCD2345 · setup code: -"));
+        assert_eq!(chat.room_status(), Some(t("status.room_info", &[("code", "ABCD2345"), ("setup", "-")])));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

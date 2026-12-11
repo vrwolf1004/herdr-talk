@@ -373,17 +373,17 @@ impl eframe::App for App {
         egui::SidePanel::right("peers").default_width(225.0).frame(inset(&palette, self.crt)).show(ctx, |ui| {
             ui.colored_label(palette.accent, egui::RichText::new(talk_core::t("gui.nodes.title", &[])).monospace().heading());
             if let Some((name, port)) = &state.me {
-                ui.colored_label(palette.accent, egui::RichText::new(format!("● HOST / YOU  {name}")).monospace());
+                ui.colored_label(palette.accent, egui::RichText::new(talk_core::t("gui.host_you", &[("name", name.as_str())])).monospace());
                 ui.colored_label(palette.muted, egui::RichText::new(format!("{}:{port}", self.local_ip)).monospace());
                 ui.separator();
             }
             // Supabase mode lists the people in the room by name; the LAN mode lists the peers found on the network.
             let shown = if supabase { &state.room_names } else { &state.peers };
             if shown.is_empty() {
-                ui.colored_label(palette.muted, egui::RichText::new("● PEER : WAITING").monospace());
+                ui.colored_label(palette.muted, egui::RichText::new(talk_core::t("gui.peer_waiting", &[])).monospace());
             }
             for peer in shown {
-                ui.colored_label(palette.text, egui::RichText::new(format!("● PEER  {peer}")).monospace());
+                ui.colored_label(palette.text, egui::RichText::new(talk_core::t("gui.peer", &[("peer", peer.as_str())])).monospace());
             }
             for waiting in &state.pending {
                 ui.horizontal(|ui| {
@@ -423,7 +423,7 @@ impl eframe::App for App {
                     egui::TextEdit::singleline(&mut self.input).hint_text("메시지를 입력하세요...").margin(egui::Margin::symmetric(6, 10)),
                 );
                 let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                let clicked = ui.add_sized([68.0, INPUT_HEIGHT], egui::Button::new("SEND")).clicked();
+                let clicked = ui.add_sized([68.0, INPUT_HEIGHT], egui::Button::new(talk_core::t("gui.send", &[]))).clicked();
                 if (enter || clicked) && !self.input.trim().is_empty() {
                     let text = std::mem::take(&mut self.input);
                     let _ = self.outgoing.send(text);

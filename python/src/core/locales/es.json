@@ -54,7 +54,7 @@
   "mode.first_run_title": "¿Cómo quieres conectarte?",
   "mode.timeout_hint": "Inicio en modo local en {n} s",
   "relay.not_sent": "relay: sin conexión, el mensaje no se envió por el relay",
-  "settings.setup_code": "Setup code",
+  "settings.setup_code": "Código de configuración",
   "settings.code_working": "código de configuración: comprobando...",
   "settings.code_ok": "código aceptado y guardado: completa lo demás y pulsa Enter en la última fila",
   "settings.ctrl_s_only_code": "F2 guarda solo en la fila del código de configuración",
@@ -109,5 +109,11 @@
   "rejoin.done": "Se vuelve a aceptar a los excluidos: haga /join en {seconds} segundos.",
   "help.rejoin": "  /rejoin         volver a aceptar a los excluidos",
   "lang.not_saved": "El idioma cambia solo en esta ejecución (no hay carpeta de ajustes)",
-  "first.lan_hint": "Elija BASE STATION para encontrar pares en esta red."
+  "first.lan_hint": "Elija BASE STATION para encontrar pares en esta red.",
+  "screen.you": "TÚ",
+  "screen.host_you": "ANFITRIÓN/TÚ",
+  "screen.log_title": "REGISTRO DE COMUNICACIÓN",
+  "screen.nodes_title": "NODOS CONECTADOS",
+  "screen.prompt": "MENSAJE > ",
+  "status.room_info": "ID de sala: {code} · código de configuración: {setup}"
 }

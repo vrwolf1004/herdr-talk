@@ -220,19 +220,19 @@ pub(crate) fn message_rows(line: &Line, time: &str, cols: usize) -> Vec<Row> {
 
 /// The input row and the column of the cursor on it.
 pub(crate) fn input_row(input: &str, width: usize) -> (Row, usize) {
-    const PROMPT: &str = "MESSAGE > ";
-    let room = width.saturating_sub(char_width(PROMPT) + 1);
+    let prompt = t("screen.prompt", &[]);
+    let room = width.saturating_sub(char_width(&prompt) + 1);
     let shown = tail(input, room);
-    let cursor = char_width(PROMPT) + char_width(&shown);
+    let cursor = char_width(&prompt) + char_width(&shown);
     let typed = if input.is_empty() { (t("chat.input_hint", &[]), Tone::Dim) } else { (shown, Tone::Title) };
-    (vec![(PROMPT.to_string(), Tone::Title), typed], cursor)
+    (vec![(prompt, Tone::Title), typed], cursor)
 }
 
 /// The CONNECTED NODES block: a title row, then one row per node: you first (HOST/YOU on the host), then each fresh peer as
 /// "[n] name (ip)  state" (the number only for a peer waiting for a code check). When the rows run out, the last row says how
 /// many more there are. At least three rows of messages are kept.
 pub(crate) fn nodes_block(chat: &Chat, name: &str, rows: usize) -> Vec<Row> {
-    let you = if chat.is_host() { "HOST/YOU" } else { "YOU" };
+    let you = if chat.is_host() { t("screen.host_you", &[]) } else { t("screen.you", &[]) };
     let waiting = chat.unverified_peers();
     // CLOUD SERVICE: the people in the room follow on the same row ("HOST/YOU 도윤, 서연, 예준"); none in the LAN mode.
     let together: Vec<String> = std::iter::once(format!("{you} {name}")).chain(chat.room_names()).collect();
@@ -259,7 +259,7 @@ pub(crate) fn nodes_block(chat: &Chat, name: &str, rows: usize) -> Vec<Row> {
         lines.truncate(shown);
         lines.push(t("nodes.more", &[("n", &more.to_string())]));
     }
-    let mut block = vec![vec![("CONNECTED NODES".to_string(), Tone::Title)]];
+    let mut block = vec![vec![(t("screen.nodes_title", &[]), Tone::Title)]];
     block.extend(lines.into_iter().map(|line| vec![(line, Tone::Text)]));
     block
 }
@@ -295,7 +295,7 @@ pub(crate) fn chat_frame(chat: &Chat, input: &str, stamps: &mut Stamps, width: u
     let info = status_info(&badge, &peers, &mode, chat.room_status(), &relay);
     let (input, cursor) = input_row(input, width);
 
-    let mut frame = vec![split(APP_NAME, Tone::Title, "SYS.VER 1.0", Tone::Dim, width), dash(width), vec![("COMMUNICATION LOG".to_string(), Tone::Title)]];
+    let mut frame = vec![split(APP_NAME, Tone::Title, "SYS.VER 1.0", Tone::Dim, width), dash(width), vec![(t("screen.log_title", &[]), Tone::Title)]];
     frame.extend(body);
     frame.extend(nodes);
     frame.push(dash(width));

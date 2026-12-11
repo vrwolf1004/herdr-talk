@@ -1409,6 +1409,42 @@ mod tests {
         assert_eq!(alone["commits"], json!({}), "an empty commits map before a peer is known, never a missing key");
     }
 
+    #[test]
+    fn a_failed_reveal_keeps_the_nonce_that_was_committed() {
+        // SAS order (todo 249, item 3): the peer pins the first commitment it sees, so a retry must reuse the same nonce.
+        let chat = chat_with_keys(1);
+        let peer = [7u8; 32];
+        let nonce = chat.my_nonce_for(&peer);
+        let commit = chat.my_commit_for(&peer);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener); // nothing listens on this port now, so the exchange fails
+        assert!(exchange_reveal(&chat, "127.0.0.1", port, &peer).is_err());
+        assert_eq!(chat.my_nonce_for(&peer), nonce, "the same nonce is kept for the retry");
+        assert_eq!(chat.my_commit_for(&peer), commit, "the announced commitment does not change");
+    }
+
+    #[test]
+    fn the_reveal_carries_the_nonce_whose_commitment_was_announced() {
+        // SAS order (todo 249, item 4): the commitment is announced first, and the reveal opens that same commitment.
+        let chat = chat_with_keys(1);
+        let peer = [9u8; 32];
+        let reveal: Value = serde_json::from_str(&reveal_message(&chat, &peer)).unwrap();
+        let nonce = store::from_hex(reveal["nonce"].as_str().unwrap()).unwrap();
+        let own = chat.me.lock().unwrap().key.clone();
+        assert_eq!(store::to_hex(&store::commit(&own, &nonce)), store::to_hex(&chat.my_commit_for(&peer)));
+        assert!(chat.announced_commits().contains(&(store::to_hex(&peer), store::to_hex(&chat.my_commit_for(&peer)))));
+    }
+
+    #[test]
+    fn a_reveal_without_an_announced_commitment_is_refused() {
+        // A peer that never committed to this PC cannot open a reveal, whatever nonce it sends.
+        let chat = chat_with_keys(1);
+        let peer = [5u8; 32];
+        let payload = json!({"app": APP, "type": "reveal", "pk": store::to_hex(&peer), "nonce": store::to_hex(&[1u8; 32])}).to_string();
+        assert!(read_reveal(&chat, &peer, payload.as_bytes()).is_err());
+    }
+
     fn chat_with_keys(seed: u8) -> Chat {
         let keys = noise_builder().generate_keypair().unwrap();
         let _ = seed;

@@ -109,5 +109,11 @@
   "rejoin.done": "Removed peers may come back: /join them within {seconds} seconds.",
   "help.rejoin": "  /rejoin         take back removed peers",
   "lang.not_saved": "The language changes for this run only (no settings folder)",
-  "first.lan_hint": "Choose BASE STATION to find peers on this network."
+  "first.lan_hint": "Choose BASE STATION to find peers on this network.",
+  "screen.you": "YOU",
+  "screen.host_you": "HOST/YOU",
+  "screen.log_title": "COMMUNICATION LOG",
+  "screen.nodes_title": "CONNECTED NODES",
+  "screen.prompt": "MESSAGE > ",
+  "status.room_info": "room ID: {code} · setup code: {setup}"
 }

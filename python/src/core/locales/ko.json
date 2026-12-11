@@ -54,7 +54,7 @@
   "mode.first_run_title": "어떻게 연결할까요?",
   "mode.timeout_hint": "{n}초 후 로컬로 시작합니다",
   "relay.not_sent": "relay: 연결되어 있지 않아 relay 로 보내지 않았다",
-  "settings.setup_code": "Setup code",
+  "settings.setup_code": "설정 코드",
   "settings.code_working": "설정 코드 확인 중...",
   "settings.code_ok": "설정 코드 확인됨, 설정 저장됨. 나머지 입력 후 마지막 줄에서 Enter",
   "settings.ctrl_s_only_code": "중간 저장은 설정 코드 칸에서 F2",
@@ -109,5 +109,11 @@
   "rejoin.done": "제외된 상대를 다시 받습니다. {seconds}초 안에 /join 하세요.",
   "help.rejoin": "  /rejoin         제외한 상대를 다시 받기",
   "lang.not_saved": "언어는 이번 실행에만 바뀝니다 (설정 폴더 없음)",
-  "first.lan_hint": "BASE STATION 을 고르면 같은 네트워크의 상대를 찾습니다."
+  "first.lan_hint": "BASE STATION 을 고르면 같은 네트워크의 상대를 찾습니다.",
+  "screen.you": "나",
+  "screen.host_you": "호스트/나",
+  "screen.log_title": "통신 기록",
+  "screen.nodes_title": "연결된 노드",
+  "screen.prompt": "메시지 > ",
+  "status.room_info": "방 ID: {code} · 설정 코드: {setup}"
 }

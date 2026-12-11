@@ -2,6 +2,7 @@
 // (python/src/relay_rest.py room_message) with the seed bytes 0..31; the Rust side uses the same values.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { checkBeforeNonce, checkFormat, newSalt, roomMessage, sameHex, signatureOk, trustHash, validName, withinWindow, WINDOW_SECONDS } from "./checks.ts";
 
 const PK = "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8";
@@ -87,4 +88,14 @@ test("sameHex: equal strings only", () => {
   assert.equal(sameHex("ab", "ab"), true);
   assert.equal(sameHex("ab", "ac"), false);
   assert.equal(sameHex("ab", "abc"), false);
+});
+
+// The trust-code failure count is one database call (migration 0013). The RPC name and its arguments must match the
+// migration, or join-room fails every wrong code with a 500 instead of counting it.
+test("join-room counts a wrong trust code with the 0013 RPC, using the names the migration defines", () => {
+  const index = readFileSync(new URL("./index.ts", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../../migrations/0013_room_trust_failures_guard.sql", import.meta.url), "utf8");
+  assert.match(migration, /create or replace function public\.record_trust_failure\(p_room_code text, p_fail_limit int, p_lock_seconds int\)/);
+  assert.match(index, /\.rpc\("record_trust_failure", \{ p_room_code: room_code, p_fail_limit: TRUST_FAILS_LIMIT, p_lock_seconds: TRUST_LOCK_SECONDS \}\)/);
+  assert.doesNotMatch(index, /trust_fails: locked/, "the counter is no longer written from the Edge Function");
 });

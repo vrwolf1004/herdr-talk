@@ -54,7 +54,7 @@
   "mode.first_run_title": "Как вы хотите подключиться?",
   "mode.timeout_hint": "Запуск в локальном режиме через {n} с",
   "relay.not_sent": "relay: нет соединения, сообщение не отправлено через relay",
-  "settings.setup_code": "Setup code",
+  "settings.setup_code": "Код настройки",
   "settings.code_working": "код настройки: проверка...",
   "settings.code_ok": "код принят и сохранён: заполните остальное и нажмите Enter в последней строке",
   "settings.ctrl_s_only_code": "F2 сохраняет только в строке кода настройки",
@@ -109,5 +109,11 @@
   "rejoin.done": "Удалённых участников снова принимаем: выполните /join в течение {seconds} с.",
   "help.rejoin": "  /rejoin         снова принять удалённых",
   "lang.not_saved": "Язык меняется только для этого запуска (нет папки настроек)",
-  "first.lan_hint": "Выберите BASE STATION, чтобы найти участников в этой сети."
+  "first.lan_hint": "Выберите BASE STATION, чтобы найти участников в этой сети.",
+  "screen.you": "ВЫ",
+  "screen.host_you": "ХОСТ/ВЫ",
+  "screen.log_title": "ЖУРНАЛ ОБМЕНА",
+  "screen.nodes_title": "ПОДКЛЮЧЁННЫЕ УЗЛЫ",
+  "screen.prompt": "СООБЩЕНИЕ > ",
+  "status.room_info": "ID комнаты: {code} · код настройки: {setup}"
 }
