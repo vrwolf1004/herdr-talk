@@ -4,6 +4,14 @@
 
 Improvement list for herdr-talk. Items are grouped by area, most important first inside each group.
 
+## 결정 필요 (2026-12-11 라운드)
+
+- [x] **결정 1: 0013 적용 순서 (결정 2026-12-11).** 순서: (1) 0012 적용 확인 → (2) 0013 을 SQL Editor 에서 실행 → (3) join-room 배포. 이유: 0013 없이 join-room 을 배포하면 RPC 가 없어 틀린 trust 가 500 으로 응답한다. 현재 상태: 0013 파일만 작성됨 (`supabase/migrations/0013_room_trust_failures_guard.sql`), 실행 안 함, join-room 은 0013 호출로 바뀌었고 아직 배포 전. 0012 적용 확인은 사용자가 해야 함.
+- [x] **결정 2: 동시 요청 창 (결정 2026-12-11: (a) 수용).** 잠금이 걸리기 전에 같은 시각에 들어온 요청은 trust 비교까지 함께 진행할 수 있다. 카운트 경쟁은 0013 의 행 잠금으로 없어졌고, 남는 것은 동시 요청 수만큼이다. (b) 비교 전 예약 방식은 채택하지 않는다 (RPC 두 번, 복잡도 증가).
+- [x] **결정 3: talk-core 본체 수정 (결정 2026-12-11: 보류).** 보류 항목: (1) trust SAS 적용 범위 확대 (LAN net.rs·chat.rs, 'trust 코드 방식' 항목 (g)), (2) 방 메시지 형식을 LAN 과 맞추기. 이번 라운드에서 talk-core 본체는 수정하지 않았다 (테스트만 추가: net.rs). 다시 열 때 허락을 받는다.
+- 확인 못 한 것 (이번 라운드): Deno 로 join-room 실행, 0013 의 SQL 실행, 실환경 서버 호출, Linux/macOS, 실제 터미널 화면.
+
+
 ## 0.8.5 (2026-11-24)
 
 - herdr 플러그인 id: Python 판 `herdr-talk`(기본), Rust 판 `herdr-talk-rust`. 도크 키는 판별로 분리.
@@ -32,7 +40,7 @@ Improvement list for herdr-talk. Items are grouped by area, most important first
 - [ ] dev2: Python TUI core/extend 분리 (python/src/extend/talk.py 는 진입점과 조립만).
 
 미확인 / 남은 것
-- [ ] Rust 테스트 실패 일부(`net::tests`, `relay_chat::room_relay::tests`): 표시 형식 변경으로 기대값이 옛 형식. 기대값 정리 필요(dev1 확인).
+- [x] Rust 테스트 실패 일부(`net::tests`, `relay_chat::room_relay::tests`): 표시 형식 변경으로 기대값이 옛 형식. 기대값 정리 필요(dev1 확인). (2026-12-11 확인: talk-core cargo test 215개, herdr-talk 67개, gui 32개 모두 통과. 기대값은 이미 맞음)
 - [ ] GUI 실제 화면 확인: 하단 줄 room ID·설정 코드, 저장 문구, 시간 표시. 옛 창과 옛 serve 를 닫고 재실행해야 반영됨.
 - [ ] 실환경 F2·설정 코드 상환(회사 또는 실서버).
 - [ ] 다른 언어 번역(GUI 저장 문구) 원어민 검토.
@@ -47,8 +55,8 @@ Improvement list for herdr-talk. Items are grouped by area, most important first
 - [x] **발급과 상환의 실패 횟수 공유 유지:** 같은 카운터를 쓴다. (결정)
 - [x] **방 trust 잠금 완화:** 이미 멤버인 사람은 잠금에 막히지 않게 했다(배포 완료). 새 참가자는 여전히 잠금의 영향을 받는다. (결정: 방 잠금 유지)
 - [x] **확인 코드 8자리 유지:** 자릿수가 줄어 강도는 낮다는 점을 감수한다. (결정)
-- [ ] **LAN 전체 상대 수 상한:** 확인되지 않은 상대가 무한히 쌓이면 목록 메모리가 커진다. 전체 상대 상한(예: 20명)을 두는 안을 검토 중. 승인 대기.
-- [ ] **실패 횟수 경쟁 조건:** 동시에 여러 요청이 들어오면 제한을 몇 번 넘을 수 있다. 데이터베이스에서 원자적으로 세도록 고치는 안. 우선순위 결정 대기.
+- [x] **LAN 전체 상대 수 상한:** 확인되지 않은 상대가 무한히 쌓이면 목록 메모리가 커진다. 전체 상대 상한(예: 20명)을 두는 안을 검토 중. 승인 대기. (2026-12-11 확인: 구현됨. talk-core net.rs:237-242 가 unverified 상한 MAX_TOTAL_PEERS 를 적용, chat.rs:22, python core/chat.py:19)
+- [ ] **실패 횟수 경쟁 조건:** 동시에 여러 요청이 들어오면 제한을 몇 번 넘을 수 있다. 데이터베이스에서 원자적으로 세도록 고치는 안. 우선순위 결정 대기. (2026-12-11 확인: join-room trust 실패 카운트: 0013 RPC 로 교체 (코드 완료, 0013 DB 실행 필요). 설정 코드 상환 경로는 0012 적용 대기) 결정 필요 1 (순서)와 결정 필요 2 (남는 창). (결정 2026-12-11: 순서는 결정 1, 남는 창은 결정 2 (a) 수용으로 확정. 0013 실행 전까지 `[ ]`.)
 
 ## 다국어·F3·정렬 (2026-11-20, 커밋 `ebb16d5`, 브랜치 `ui-i18n-f3`)
 
@@ -87,13 +95,13 @@ Improvement list for herdr-talk. Items are grouped by area, most important first
 
 남은 것
 - [x] **운영 적용 확인 (2026-11-19):** 마이그레이션 0006–0011 적용, 설정 코드 테이블과 함수(`claim_setup_code`), 함수 7개 ACTIVE, 시크릿 2개 존재 확인.
-- [ ] **미확인 실환경 테스트:** 설정 코드 발급과 상환의 실제 응답, 틀린 trust 403, 11번째 참가 409, LAN 10명, 실제 터미널 화면, F2·F9 키 입력. (세부는 아래 "개선점")
+- [ ] **미확인 실환경 테스트:** 설정 코드 발급과 상환의 실제 응답, 틀린 trust 403, 11번째 참가 409, LAN 10명, 실제 터미널 화면, F2·F9 키 입력. (세부는 아래 "개선점") 확인 방법: 0013 과 join-room 배포 뒤 틀린 trust 를 10번 보내 403 후 잠금(429), 1시간 뒤 해제, 11번째 참가 409 를 실제 서버에서 본다.
 - [ ] **모바일 기기 실행:** 변경된 화면과 방 참가를 실제 기기에서 확인. 모바일 1:1 경로 정리 포함.
 - [x] **모바일 브리지 결정 (2026-11-26):** 브리지를 없애고 모바일은 Supabase 방 채팅만 쓴다. 브리지 코드와 문서는 지웠다 (Rust·Python). 남은 GUI 참조는 아래 '폰 브리지 제거' 항목.
 - [x] **코어 2단계:** Python `Chat`과 네트워크 함수는 `core/`로 옮겼고 talk-core `chat.rs`, `net.rs`와 짝이 맞는다. 남은 것: core의 앱 모듈 import 정리(i18n, phone, relay_chat, relay_settings)는 별도 항목. (2026-11-25 점검)
 - [x] **extend 2단계:** 화면 그리기는 `extend/`(tui.py, screen.py, dock_block.py, settings_form.py)로 나갔고 `talk.py`에는 진입점만 남았다. (2026-11-25 점검)
 - [ ] **커밋 범위 결정:** 1:1 제거 2단계 코드(미커밋)와 이번 작업을 나눠서 커밋할지 정한다.
-- [ ] **죽은 로케일 키 정리:** `tui.settings.label.*`, `mode.status` 등 쓰지 않는 키를 지울지 정한다.
+- [x] **죽은 로케일 키 정리:** `tui.settings.label.*`, `mode.status` 등 쓰지 않는 키를 지울지 정한다. (2026-12-11 확인: mode.status 는 locale 에 이미 없음. tui.settings.label.* 은 herdr-talk settings_form.rs:22 에서 쓰여 죽은 키가 아님)
 
 ## 폰 브리지 제거 (2026-11-26)
 
@@ -120,11 +128,11 @@ Improvement list for herdr-talk. Items are grouped by area, most important first
 - [x] **GUI 메시지 덮어쓰기 방지**: 늦게 도착한 trust 확인 결과가 더 새로운 메시지를 덮어쓸 수 있다. 메시지 순서를 맞춘다.
 - [x] **Python 도우미 `_join_room` 정리**: 실제 흐름에서 쓰지 않는 함수이고 테스트에서만 쓴다. 지우거나 실제 흐름과 맞춘다.
 - [x] **trust 확인 시간 제한:** `room_refuses`는 서버 호출에 3초 제한을 두고, 시간 초과는 막지 않는다(false). 테스트 있음(`a_slow_trust_check_gives_up_after_three_seconds_and_does_not_refuse`). (2026-11-25 확인)
-- [ ] **실환경 확인**: 설정 코드 발급, 상환, 방 참가, 틀린 trust 403, 11번째 참가 409를 실제 서버에서 확인한다.
-- [ ] **LAN 10명 실제 확인**: 여러 PC 또는 노드로 10명 참가와 11번째 거부를 확인한다.
+- [ ] **실환경 확인**: 설정 코드 발급, 상환, 방 참가, 틀린 trust 403, 11번째 참가 409를 실제 서버에서 확인한다. 확인 방법: 실제 서버에서 F9 발급, F2 상환, 방 참가, 틀린 trust 403, 11번째 참가 409 를 차례로 본다.
+- [ ] **LAN 10명 실제 확인**: 여러 PC 또는 노드로 10명 참가와 11번째 거부를 확인한다. 확인 방법: 노드 11개 이상을 같은 LAN 에 띄워 11번째가 거부되는지 본다.
 - [ ] **모바일 기기 실행**: 모바일 변경(trust, 설정 코드, 상태 줄)을 실제 기기에서 확인한다. 1:1 경로 정리도 함께 본다.
 - [x] **모바일 브리지 결정 (2026-11-26)**: 브리지 없음, 모바일은 Supabase 방 채팅만. 관련 문서 정리 완료.
-- [ ] **Rust 설정 화면 테스트 보강**: 중간 저장과 최종 저장 규칙을 화면 단위로 확인한다.
+- [ ] **Rust 설정 화면 테스트 보강**: 중간 저장과 최종 저장 규칙을 화면 단위로 확인한다. (2026-12-11: 포커스 테스트 focus_starts_on_a_drawn_field_and_cycles_over_the_fields_only 는 있음. 중간 저장과 최종 저장 규칙 화면 테스트는 미확인.)
 
 ## Bugs
 
@@ -233,28 +241,28 @@ Open:
 
 Found by reading the relay, node-folder and CLI code after commit `222aee8`. Not run; each item says what was checked.
 
-- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **Crashed node leaves its server row behind.** `remove_dead_sessions` (Rust `store.rs`, Python `sessions.py`) deletes a dead node's folder, and that folder holds the key. The row is never sent to `delete-peer`, and the key is gone, so nobody can remove it. Fix: before the folder is removed, sign and send the delete with that folder's key (best effort, same as `leave`). (코드 읽기로 확인. 실제 충돌 종료로는 재현 안 함)
-- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **Rust does not delete the relay row when the run ends with an error.** `rust/crates/herdr-talk/src/main.rs` calls `relay_chat::leave` only when `result.is_ok()`, but it still removes the folder (and the key) afterwards. The row stays on the server. Python does the leave in `finally`, so it is not affected. Fix: call `leave` whenever a session exists. (코드 읽기로 확인)
-- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **`delete-peer` records the nonce before the delete.** `supabase/functions/delete-peer/index.ts`: `takeNonce` runs before `deletePeer`. If the DELETE fails (500), the nonce stays used, so the same signed body gets 401 on retry. The client signs a new body per try, so the impact is small. Fix: delete the nonce on failure, or take it after the delete. (코드 읽기로 확인)
+- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **Crashed node leaves its server row behind.** `remove_dead_sessions` (Rust `store.rs`, Python `sessions.py`) deletes a dead node's folder, and that folder holds the key. The row is never sent to `delete-peer`, and the key is gone, so nobody can remove it. Fix: before the folder is removed, sign and send the delete with that folder's key (best effort, same as `leave`). (코드 읽기로 확인. 실제 충돌 종료로는 재현 안 함) (2026-12-11 에 재확인하지 않음.)
+- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **Rust does not delete the relay row when the run ends with an error.** `rust/crates/herdr-talk/src/main.rs` calls `relay_chat::leave` only when `result.is_ok()`, but it still removes the folder (and the key) afterwards. The row stays on the server. Python does the leave in `finally`, so it is not affected. Fix: call `leave` whenever a session exists. (코드 읽기로 확인) (2026-12-11 확인: herdr-talk main.rs:85-87 에서 세션이 있으면 결과와 무관하게 leave 호출.)
+- [x] (구현 완료 2026-11-11, dev 회신 확인, 미커밋·미배포) **`delete-peer` records the nonce before the delete.** `supabase/functions/delete-peer/index.ts`: `takeNonce` runs before `deletePeer`. If the DELETE fails (500), the nonce stays used, so the same signed body gets 401 on retry. The client signs a new body per try, so the impact is small. Fix: delete the nonce on failure, or take it after the delete. (코드 읽기로 확인) (2026-12-11 확인: 실패 시 releaseNonce 호출 (delete-peer/index.ts:88-90), delete-peer 테스트 13개 통과. 배포는 미확인.)
 - [x] **A reused pid keeps a dead node's folder.** (2026-11-16 chef 승인: 제어 파일 `started` 필드 (Windows Unix 초, Linux /proc starttime), Rust `store.rs` `live_node`, Python `sessions.control_live`. 교차 검증 완료: Rust serve 가 쓴 started=1794808716 과 Python process_start_time 이 같음, Python control_live 의 True/False/필드 없음/종료 후 경우 확인. Linux /proc 분기는 이 PC 에서 미검증) `_has_live_node` / `has_live_node` treat any live pid in a `control-<pid>.json` as the node. After a crash the OS can give that pid to another program, and the folder is kept until that program exits. Fix: store the process start time in the control file and compare it. Low priority. (코드 읽기로 확인)
 - [x] **`herdr_cli()` still has no timeout** (2026-11-16: herdr-talk 안의 중복 구현을 없애고 `herdr_api.cli()` 를 호출하도록 바꿈. 공유 모듈 herdr-dock-grid 와 사본은 수정하지 않음. 타임아웃 테스트 HerdrCliTimeoutTest 2개. Python 테스트 221 OK) (`python/src/talk.py:1366`). `subprocess.run` waits forever if herdr does not answer. The item in `improvements.md` (2026-10-22) is still open. Fix the shared copy in herdr-dock-grid first, then sync (shared-module rule).
 
 ## Supabase 방 기능 (2026-11-13)
 
-- [ ] **방 보안 (배포 전 필수)**: `0003_rooms.sql`의 RLS가 anon에게 `rooms`·`room_members`·`room_messages` 전체 조회를 열어 둡니다. `join-room`과 `create-room`에는 서명 검증과 재전송 방지가 없습니다. 메시지는 종단 암호화 전제이므로 서버에는 암호문만 저장하고, 조회는 멤버 검증 후 허용합니다. 구현 전까지 main의 방 모델 커밋(`8cbc628`)을 배포하지 않습니다. 진행 (2026-11-13): `0006_rooms_read_closed.sql` 작성 (실행 안 함). 전제: `create-room`·`join-room` 을 service role 키로 바꾼 뒤에만 실행 (승인 항목 f). service role 전환 완료 (미배포). 서명 검증 1단계 완료 (미커밋·미배포): `create-room`·`join-room` 이 Ed25519 서명, ts, nonce 를 검사하고 nonce 는 `put_nonces` 에 기록. 남은 것: talk-core `join_room_request` 와 gui `create_room` 이 아직 서명 없이 보낸다 (허락 필요), 배포 전 실제 Edge Function 실행 확인. 2026-11-17 확인: 코드에는 0006 (공개 조회 차단), 함수의 서명·nonce 검증, 서비스 롤 접근이 있음. 운영 DB 에 0006 이 적용됐는지와 함수 배포 상태는 사용자가 확인해야 함. 2026-11-17 운영 DB 확인 (사용자): 정책과 권한 없음 (0006 적용), 마이그레이션 0005·0007·0008 적용됨.
-- [ ] **방 사용기한 24시간 (커밋됨, 운영 배포 여부 확인 필요)**: 생성 시점부터 24시간, 연장 없음 가정. `0005_room_expiry.sql`(실행 안 함), `create-room`은 `expires_at` 저장, `join-room`은 만료된 방에 410 응답. 만료 방 정리는 pg_cron (0005 주석). 남은 일: talk-core `relay_rest.rs:295`의 410 처리 한 줄 (공통 모듈, 허락 필요).
-- [ ] **8자리 코드 통일 (trust·상대 ID·방 ID, A-Z0-9)**: 커밋됨, 운영 배포 여부 확인 필요. `0004_uppercase_codes.sql` 작성 (실행 안 함). 라이브 DB 소문자 행 정리와 실행은 사람이 한다. 입력 소문자는 입력 지점에서 대문자로 변환.
-- [ ] **trust 코드 방식 (SAS 커밋)**: 결정 (2026-11-13): 짧은 8자 코드 + 커밋 방식. 설계는 dev가 작성 (설계만, `docs/encryption-protocol.md` 새 절은 미작성). 결정 (2026-11-13, 권장안 채택): (a) LAN 에도 SAS 적용. (b) 구버전은 거부 (명확한 오류). (c) 기존 신뢰 목록은 재검증하지 않는다. (d) 코드 8자 (SAS 와 함께). (e) 릴레이 commit 은 채널 envelope 으로 전달. (f) rooms 쓰기는 service role 로 전환 완료. (g) talk-core 허락 범위 확대: 미결정 (LAN 의 net.rs, chat.rs 는 talk-core 라서 구현 전 확인 필요). 8자 지문을 SAS 없이 단독으로 쓰면 안 된다 (키 조작으로 같은 코드를 만들 수 있다).
+- [ ] **방 보안 (배포 전 필수)**: `0003_rooms.sql`의 RLS가 anon에게 `rooms`·`room_members`·`room_messages` 전체 조회를 열어 둡니다. `join-room`과 `create-room`에는 서명 검증과 재전송 방지가 없습니다. 메시지는 종단 암호화 전제이므로 서버에는 암호문만 저장하고, 조회는 멤버 검증 후 허용합니다. 구현 전까지 main의 방 모델 커밋(`8cbc628`)을 배포하지 않습니다. 진행 (2026-11-13): `0006_rooms_read_closed.sql` 작성 (실행 안 함). 전제: `create-room`·`join-room` 을 service role 키로 바꾼 뒤에만 실행 (승인 항목 f). service role 전환 완료 (미배포). 서명 검증 1단계 완료 (미커밋·미배포): `create-room`·`join-room` 이 Ed25519 서명, ts, nonce 를 검사하고 nonce 는 `put_nonces` 에 기록. 남은 것: talk-core `join_room_request` 는 서명 요청으로 바뀜 (relay_rest.rs:293-299). gui `create_room` 경로는 미확인, 배포 전 실제 Edge Function 실행 확인. 2026-11-17 확인: 코드에는 0006 (공개 조회 차단), 함수의 서명·nonce 검증, 서비스 롤 접근이 있음. 운영 DB 에 0006 이 적용됐는지와 함수 배포 상태는 사용자가 확인해야 함. 2026-11-17 운영 DB 확인 (사용자): 정책과 권한 없음 (0006 적용), 마이그레이션 0005·0007·0008 적용됨. (2026-12-11 확인: 서명 요청 항목 해결: talk-core relay_rest.rs:293-299 join_room_request 가 서명 요청을 만든다. 410 남은 일 해결: relay_rest.rs:315. gui create 경로의 서명 여부는 이번에 확인 안 함. trust 실패 카운트 경쟁은 migration 0013 (record_trust_failure) 로 코드 작성, DB 미실행) (2026-12-11 확인: 서명 요청은 talk-core relay_rest.rs:293-299 와 join-room 서명 검사 (join-room checks.test.ts 통과). join-room 은 service role 사용 (index.ts:42). 0006 운영 적용은 2026-11-17 사용자 확인. 미확인: gui create 경로 서명, 0013 적용 뒤 배포, 실제 Edge 호출. 배포 순서는 결정 필요 1.) (결정 반영: 배포 순서는 0012 확인 → 0013 실행 → join-room 배포.)
+- [ ] **방 사용기한 24시간 (커밋됨, 운영 배포 여부 확인 필요)**: 생성 시점부터 24시간, 연장 없음 가정. `0005_room_expiry.sql`(실행 안 함), `create-room`은 `expires_at` 저장, `join-room`은 만료된 방에 410 응답. 만료 방 정리는 pg_cron (0005 주석). 410 처리는 완료 (talk-core relay_rest.rs:315, 2026-12-11 확인). 생성 시 expires_at 저장 (create-room/index.ts:82,107). 미확인: 운영 배포 여부, pg_cron 정리 작업 (0005) 적용 여부. 확인: 운영 DB 에서 `select * from cron.job;`
+- [ ] **8자리 코드 통일 (trust·상대 ID·방 ID, A-Z0-9)**: 커밋됨, 운영 배포 여부 확인 필요. `0004_uppercase_codes.sql` 작성 (실행 안 함). 라이브 DB 소문자 행 정리와 실행은 사람이 한다. 입력 소문자는 입력 지점에서 대문자로 변환. (2026-12-11 확인: 방 코드 검사는 대문자만 받음, talk-core relay_settings.rs:181. 입력 대문자 변환은 코드에서 확인 못 함. 미확인: 0004 적용 여부와 운영 DB 소문자 행 (`select count(*) from rooms where code <> upper(code);`).)
+- [ ] **trust 코드 방식 (SAS 커밋)**: 결정 (2026-11-13): 짧은 8자 코드 + 커밋 방식. 설계는 dev가 작성 (설계만, `docs/encryption-protocol.md` 새 절은 미작성). 결정 (2026-11-13, 권장안 채택): (a) LAN 에도 SAS 적용. (b) 구버전은 거부 (명확한 오류). (c) 기존 신뢰 목록은 재검증하지 않는다. (d) 코드 8자 (SAS 와 함께). (e) 릴레이 commit 은 채널 envelope 으로 전달. (f) rooms 쓰기는 service role 로 전환 완료. (g) talk-core 허락 범위 확대: 미결정 (LAN 의 net.rs, chat.rs 는 talk-core 라서 구현 전 확인 필요). 8자 지문을 SAS 없이 단독으로 쓰면 안 된다 (키 조작으로 같은 코드를 만들 수 있다). (2026-12-11 확인: (a)(b)(c)(d)(e) 는 python core/chat.py 와 talk-core net.rs/chat.rs 의 SAS 구현과 테스트 (SasOrderTest, a_failed_reveal_keeps_the_nonce_that_was_committed 등)로 확인. (g) talk-core 범위 확대는 결정 필요 3. 설계 문서 새 절은 미작성 상태로 남음.) (결정 3 보류: (g) talk-core 범위 확대는 보류.)
 - [x] **LAN SAS 테스트 (테스트 전)** (2026-11-16 GUI 워커 추가 확인: 창 B 에서도 /trust 후 '확인됨, 이제 암호화'. 지문 코드는 reveal 교환 뒤에만 표시됨 (net.rs:431-451, 443-444 / chat.rs:584-586 코드로 확인). 두 창 확인됨) (2026-11-13; 2026-11-16 GUI 워커: 창 두 개 (PID 3352 '지호', 2316 '하준') 로 LOCAL 연결, 서로 상대 표시, 두 창 코드 CTZRW9EA 같음, 창 A 에서 /trust 후 '확인됨, 이제 암호화' 확인. 미확인: 창 B 의 /trust, 지문 코드가 reveal 뒤에만 나오는지 (입장 직후 로그에 보임). 캡처 g126 폴더): 로컬/자체 모드로 GUI 두 창 (같은 PC) 을 띄워 상대 목록에 서로 보이는지, 지문 코드가 reveal 뒤에만 나오는지, 양쪽 코드가 같은지, `/trust` 로 신뢰되는지 확인. 주의: Supabase 모드 노드는 LAN 으로 상대를 찾지 않는다 (이번 테스트 실패의 원인은 모드였다). Python 노드는 Rust 맞춤 전이라 Rust 와 연결되지 않는다. 실제 두 PC 확인은 별도.
-- [ ] **SAS 보안 검토 지적 반영 (다른 PC 에서 진행)** (2026-11-13, 자동 보안 검토): `python/src/core/chat.py`, `python/src/core/store.py` 의 SAS 구현. (1) nonce 를 세션 전체에서 하나만 쓴다 → 상대마다, 페어링 시도마다 새로 만든다. (2) `chat.commits` 를 덮어쓴다 → 처음 받은 커밋을 고정 (`setdefault`), 같은 키의 다른 커밋은 연결 거부와 경고. (3) reveal 이 실패하면 nonce 를 버리고 다음 시도에 새로 만든다. (4) 커밋을 먼저 보내고, 상대 커밋을 받은 뒤에만 reveal (ZRTP 식 순서) 이 지켜지는지 확인. (5) Rust `talk-core` (`net.rs`, `chat.rs`) 도 같은 규칙인지 확인하고 불일치는 목록으로 보고 (talk-core 수정은 허락 필요).
+- [x] **SAS 보안 검토 지적 반영 (다른 PC 에서 진행)** (2026-11-13, 자동 보안 검토): `python/src/core/chat.py`, `python/src/core/store.py` 의 SAS 구현. (1) nonce 를 세션 전체에서 하나만 쓴다 → 상대마다, 페어링 시도마다 새로 만든다. (2) `chat.commits` 를 덮어쓴다 → 처음 받은 커밋을 고정 (`setdefault`), 같은 키의 다른 커밋은 연결 거부와 경고. (3) reveal 이 실패하면 nonce 를 버리고 다음 시도에 새로 만든다. (4) 커밋을 먼저 보내고, 상대 커밋을 받은 뒤에만 reveal (ZRTP 식 순서) 이 지켜지는지 확인. (5) Rust `talk-core` (`net.rs`, `chat.rs`) 도 같은 규칙인지 확인하고 불일치는 목록으로 보고 (talk-core 수정은 허락 필요). (2026-12-11 확인: (1)(2) 구현됨: python core/chat.py:96-99,217-224,555 / rust talk-core chat.rs:187-193, pin_commit. (3) 원안은 바꿈: reveal 실패 시 nonce 를 버리면 이미 고정된 커밋과 달라 상대가 거부한다, 그래서 같은 nonce 유지가 맞다. 테스트로 고정 (python tests/test_encryption.py SasOrderTest, rust net.rs a_failed_reveal_keeps_the_nonce_that_was_committed). (4) 커밋 먼저 순서 테스트 추가 (양쪽). (5) talk-core 동일 규칙 테스트 추가 (net.rs). talk-core 본체 수정은 필요 없었음)
 - [x] **방 참가 재시도와 방 하나 제한** (2026-11-17 결정, 구현 완료, 미커밋): 참가 실패 시 10초 뒤 1회 재시도, 성공하면 기회를 되돌림 (Rust JoinRetry, Python JoinRetryTests). 방은 하나만 허용 (다른 코드 저장과 Ctrl+N 거부, 같은 방 허용), 알림 settings.one_room_only / room.only_one 7개 언어. 테스트: Rust talk-core 179, herdr-talk 44; Python 253. 미확인: 실제 네트워크 재시도, GUI 알림 화면.
-- [x] **내장 모드 릴레이 재시작·첫 실행 화면 (GUI)** (2026-11-16 GUI 워커: 빌드 성공, 첫 화면 캡처, LOCAL CONNECT 후 방장 채팅 화면 `[방장] BASE STATION : CONNECTED` 확인. 재시작 경로는 코드로 확인: main.rs:306-311 저장 시 릴레이 재시작, main.rs:331-333 serve 모드 relay_reload, relay_chat/mod.rs:56 start_with 가 기존 relay 를 stop 후 재시작): qa가 수정 보고 (`gui/src/main.rs`, 미커밋). 실제 실행 확인 필요.
+- [ ] **내장 모드 릴레이 재시작·첫 실행 화면 (GUI)** (2026-11-16 GUI 워커: 빌드 성공, 첫 화면 캡처, LOCAL CONNECT 후 방장 채팅 화면 `[방장] BASE STATION : CONNECTED` 확인. 재시작 경로는 코드로 확인: main.rs:306-311 저장 시 릴레이 재시작, main.rs:331-333 serve 모드 relay_reload, relay_chat/mod.rs:56 start_with 가 기존 relay 를 stop 후 재시작): qa가 수정 보고 (`gui/src/main.rs`, 미커밋). 실제 실행 확인 필요. (2026-12-11: 실행 확인 미완. 확인: GUI 에서 설정 저장 뒤 릴레이 재시작 (gui main.rs:306-311, 331-333). 코드만 읽음.)
 - [x] **1:1 제거 1단계 (UI)** (2026-11-13, dev 완료, 미커밋): Python 설정은 URL·키·이름·방 ID 4칸. Rust·GUI 는 방 ID 만 받는다. 남은 것: "이 PC의 ID" 표시 (herdr-talk `settings_form.rs`, GUI `relay_form.rs`) 는 방 모드 행 ID 라서 유지했다. Supabase 모드에서만 숨기는 작업은 아직 안 함.
 - [x] **1:1 제거 2단계 (코드)** (2026-11-13, dev 완료, 미커밋): 삭제 `talk-core` `relay.rs`, `relay_realtime.rs`, `relay_e2e_test.rs`, `relay_chat/peer_relay.rs`, Python `relay.py`, `relay_realtime.py`, `relay_replay.py`, `websocket.py` 와 관련 테스트. talk-core 경고 15 → 0. Rust 테스트 148, Python 198 통과. 남긴 것: `relay_replay.rs` (방 `NonceCache` 가 쓴다), `relay_key` 의 `short_id` (행 게시에 쓴다), `put_peer`·`delete_peer` (행 게시에 쓴다).
 - [x] Chat across the internet through Supabase, with end-to-end encryption. (2026-11-09: 노드마다 새 세션 폴더, 자동 이름, 상대 이름은 행 이름을 따름. 남은 확인은 `supabase-relay.md` "남은 일") (2026-11-09: Rust TUI·GUI·Python·안드로이드 구현. 폰 ↔ PC 실사용 송수신 확인. 남은 확인은 `supabase-relay.md` "남은 일")
-- [ ] **배포 상태 (2026-11-17 일부 확인)**: 운영 Edge Function 목록 확인 — create-room, join-room, post-message, fetch-messages, put-peer 배포됨 (put-peer 는 최신 코드와 같은지 미확인). delete-peer 는 없음 (배포 필요, 사용자 실행).
-- [ ] **RLS·채널 권한은 코드로만 확인**: 0001~0005 마이그레이션 읽기 기준. 실제 DB 의 정책과 grant 는 확인하지 않았다. 방 보안 항목 (RLS 전체 공개) 과 함께 확인한다.
-- [ ] **Edge Function 응답 경로는 코드로만 확인**: `create-room`, `join-room` 의 200·400·401·410 경로를 코드 읽기로 정리했다. 실행과 호출은 하지 않았다 (실제 방 생성·참가는 쓰기 작업).
+- [ ] **배포 상태 (2026-11-17 일부 확인)**: 운영 Edge Function 목록 확인 — create-room, join-room, post-message, fetch-messages, put-peer 배포됨 (put-peer 는 최신 코드와 같은지 미확인). delete-peer 는 없음 (배포 필요, 사용자 실행). (2026-12-11 확인: delete-peer 배포 필요 상태는 미확인 그대로. 0013 과 join-room 배포 순서는 결정 필요 1.)
+- [ ] **RLS·채널 권한은 코드로만 확인**: 0001~0005 마이그레이션 읽기 기준. 실제 DB 의 정책과 grant 는 확인하지 않았다. 방 보안 항목 (RLS 전체 공개) 과 함께 확인한다. (2026-11-17 사용자 확인: 운영 DB 에 정책과 권한 없음, 0006 적용. 2026-12-11 재확인 안 함. 확인 방법: `select tablename, policyname from pg_policies where schemaname='public';` 와 anon 의 table grant 조회. 0013 실행 뒤 함수 권한도 같이 본다.)
+- [ ] **Edge Function 응답 경로는 코드로만 확인**: `create-room`, `join-room` 의 200·400·401·410 경로를 코드 읽기로 정리했다. 실행과 호출은 하지 않았다 (실제 방 생성·참가는 쓰기 작업). (2026-12-11 확인: 함수별 단위 테스트 59개 통과 (node --test checks.test.ts: create-room 10, delete-peer 13, fetch-messages 3, issue-setup-code 3, join-room 11, post-message 6, put-peer 10, redeem-setup-code 3). 실제 HTTP 호출은 미실행. 확인 방법: 배포된 함수에 테스트 요청을 보내 200·400·401·410 확인 (쓰기이므로 사용자 승인 후).)
 - [x] **모바일 방 기능 (정정, 2026-11-26)**: 방 생성·참가·멤버 조회·방 채팅(post-message, fetch-messages)이 `mobile/src/relay/room.ts` 와 `mobile/src/app/index.tsx` 에 구현돼 있음을 코드로 확인했다. 이전 항목의 '방 기능 없음' 은 낡은 기록. 실기기와 Expo 실행은 아직 확인하지 않았다.
 - [ ] **1:1 제거 3단계 (서버, 보류)**: `peers.short_id` 컬럼과 `put-peer`·`delete-peer` 의 짧은 ID 조회를 제거한다. 보류 이유: 행 게시 서명 형식을 바꿔야 하고 (talk-core `put_message`, Python `put_request`, mobile `signPut` 동시 변경), 행 게시를 Rust·Python 이 아직 쓴다. `peers` 테이블은 `rooms.owner_pk`, `room_members.peer_pk` 가 참조하므로 남긴다. 마이그레이션 실행은 사람이 한다.
 - [ ] **모바일 앱 SAS 적용 (차후)**: SAS 커밋 방식 (LAN announce 의 commit, reveal 프레임, 8자 코드) 을 `mobile/` 에 맞춘다. PC 판 (Rust, Python) 과 같은 고정 벡터로 확인. 구버전 앱은 거부된다 (호환 결정 (b)). 지금 PC 판 SAS 구현 (`task_5a16ee93214f`) 이 끝난 뒤 진행.

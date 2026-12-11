@@ -467,5 +467,47 @@ class PeerCapTests(unittest.TestCase):
         self.assertIsNotNone(self._announce(chat, last, talk.MAX_PEERS - 2), "the ninth verified other still fits")
 
 
+class SasOrderTest(Base):
+    """SAS order (todo 249, items 3 and 4). A commitment goes out in an announce before any reveal, and a reveal that fails
+    keeps the nonce it was committed with: the peer pins the first commitment it sees for us, so a new nonce would be refused."""
+
+    def test_a_failed_reveal_keeps_the_nonce_that_was_committed(self):
+        mine, theirs = make_chat("A"), make_chat("B")
+        theirs.my_nonce_for(mine.me["key"])
+        announce(mine, theirs, "10.0.0.5")
+        committed = mine.my_nonce_for(theirs.me["key"])
+        announced = dict(mine.me["commits"])
+        closed = socket.socket()
+        closed.bind(("127.0.0.1", 0))
+        port = closed.getsockname()[1]
+        closed.close()  # nothing listens here, so the reveal exchange fails
+        with self.assertRaises(OSError):
+            talk.exchange_reveal(mine, "127.0.0.1", port, theirs.me["key"])
+        self.assertEqual(mine.my_nonce_for(theirs.me["key"]), committed, "the same nonce is kept for the retry")
+        self.assertEqual(mine.me["commits"], announced, "the announced commitment does not change")
+
+    def test_the_reveal_carries_the_nonce_whose_commitment_was_announced(self):
+        mine, theirs = make_chat("A"), make_chat("B")
+        message = json.loads(talk.reveal_message(mine, theirs.me["key"]).decode("utf-8"))
+        nonce = store.from_hex(message["nonce"])
+        self.assertEqual(mine.me["commits"][store.to_hex(theirs.me["key"])], store.to_hex(store.commit(mine.me["key"], nonce)))
+
+    def test_no_reveal_starts_before_the_peer_commits_to_this_pc(self):
+        mine, theirs, third = make_chat("A"), make_chat("B"), make_chat("C")
+        theirs.my_nonce_for(third.me["key"])  # theirs commits to someone else only
+        announce(mine, theirs, "10.0.0.5")
+        self.assertEqual(mine.revealing, set())
+        self.assertNotIn(theirs.me["key"], mine.commits)
+
+    def test_a_reveal_that_does_not_match_the_announced_commitment_is_refused(self):
+        mine, theirs = make_chat("A"), make_chat("B")
+        theirs.my_nonce_for(mine.me["key"])
+        announce(mine, theirs, "10.0.0.5")
+        chosen_later = os.urandom(32)  # a nonce picked after seeing the commitment does not match it
+        reveal = json.dumps({"app": talk.APP, "type": "reveal", "pk": store.to_hex(theirs.me["key"]), "nonce": store.to_hex(chosen_later)}).encode("utf-8")
+        with self.assertRaises(ValueError):
+            talk.read_reveal(mine, theirs.me["key"], reveal)
+
+
 if __name__ == "__main__":
     unittest.main()
