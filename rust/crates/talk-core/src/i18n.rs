@@ -183,6 +183,33 @@ mod tests {
     }
 
     #[test]
+    fn no_locale_file_repeats_a_key() {
+        // serde_json keeps only the last of a repeated key, so an earlier copy is dead text that nobody sees.
+        for (name, text) in LOCALES {
+            let mut seen = BTreeSet::new();
+            for line in text.lines().filter(|line| line.trim_start().starts_with('"')) {
+                let key = line.trim_start().split('"').nth(1).unwrap_or_default();
+                assert!(seen.insert(key), "{name}: key {key} appears twice");
+            }
+        }
+    }
+
+    #[test]
+    fn no_translation_is_the_english_text_copied() {
+        // Mode names stay English on purpose (the screens show them as labels); bracket tags are styling.
+        let english = load("en");
+        for (name, _) in LOCALES.iter().filter(|(name, _)| *name != "en") {
+            for (key, value) in load(name) {
+                let copied = english.get(&key).and_then(Value::as_str) == value.as_str();
+                let styled = value.as_str().is_some_and(|text| text.contains('['));
+                if copied && !styled && !matches!(key.as_str(), "mode.local" | "mode.supabase") {
+                    panic!("{name}: {key} is the English text copied");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn f3_cycles_through_every_language_and_back() {
         let mut seen = vec!["en"];
         let mut current = "en";

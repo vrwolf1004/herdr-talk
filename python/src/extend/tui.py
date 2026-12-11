@@ -161,14 +161,14 @@ def run_ansi(chat):
         if chat.supabase and chat.state_dir:
             saved = relay_settings.load_saved(chat.state_dir)
             if saved["room_code"]:
-                status += f" · room ID: {saved['room_code']} · setup code: {saved['setup_code'] or '-'}"
+                status += " · " + t("status.room_info", code=saved["room_code"], setup=saved["setup_code"] or "-")
         if chat.relay_status:
             status += f" · {chat.relay_status}"
         if chat.is_host():
             status = f"{t('host.badge')} {status}"
         with chat.lines_lock:
             lines = list(chat.lines)
-        nodes = [", ".join([f"{'HOST/YOU' if chat.is_host() else 'YOU'} {chat.me['name']}", *chat.room_names])]  # CLOUD SERVICE: the people in the room follow on the same row
+        nodes = [", ".join([f"{t('screen.host_you' if chat.is_host() else 'screen.you')} {chat.me['name']}", *chat.room_names])]  # CLOUD SERVICE: the people in the room follow on the same row
         for info in chat.fresh_peers().values():
             link = chat.link_of(info)
             number = chat.numbers.get(info.get("key")) if link == "unverified" else None

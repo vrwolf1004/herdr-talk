@@ -30,7 +30,7 @@
   "chat.input_hint": "Nachricht eingeben...",
   "start.hello": "herdr-talk: du bist '{name}' (TCP-Port {port}). Gib /help für die Befehle ein.",
   "open.no_pane": "herdr-talk open: Bitte in einem herdr-Pane ausführen (HERDR_PANE_ID ist nicht gesetzt).",
-  "dock.agent_name": "talk: {count} online",
+  "dock.agent_name": "talk: {count} verbunden",
   "chat.plain": "Klartext",
   "chat.you": "(du)",
   "usage.trust": "Verwendung: /join <Code>   (der Code auf dem anderen PC)",
@@ -54,7 +54,7 @@
   "mode.first_run_title": "Wie möchtest du dich verbinden?",
   "mode.timeout_hint": "Start im lokalen Modus in {n} s",
   "relay.not_sent": "relay: nicht verbunden, Nachricht nicht über das Relay gesendet",
-  "settings.setup_code": "Setup code",
+  "settings.setup_code": "Setup-Code",
   "settings.code_working": "Setup-Code wird geprüft...",
   "settings.code_ok": "Setup-Code akzeptiert und gespeichert: den Rest ausfüllen, dann Enter in der letzten Zeile",
   "settings.ctrl_s_only_code": "F2 speichert nur in der Setup-Code-Zeile",
@@ -109,5 +109,11 @@
   "rejoin.done": "Entfernte Teilnehmer werden wieder aufgenommen: /join innerhalb von {seconds} Sekunden.",
   "help.rejoin": "  /rejoin         entfernte Teilnehmer wieder aufnehmen",
   "lang.not_saved": "Die Sprache ändert sich nur für diesen Lauf (kein Einstellungsordner)",
-  "first.lan_hint": "Wähle BASE STATION, um Teilnehmer in diesem Netz zu finden."
+  "first.lan_hint": "Wähle BASE STATION, um Teilnehmer in diesem Netz zu finden.",
+  "screen.you": "DU",
+  "screen.host_you": "HOST/DU",
+  "screen.log_title": "KOMMUNIKATIONSPROTOKOLL",
+  "screen.nodes_title": "VERBUNDENE KNOTEN",
+  "screen.prompt": "NACHRICHT > ",
+  "status.room_info": "Raum-ID: {code} · Setup-Code: {setup}"
 }

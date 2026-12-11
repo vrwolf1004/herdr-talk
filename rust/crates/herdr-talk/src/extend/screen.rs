@@ -350,11 +350,11 @@ mod tests {
         let chat = chat();
         chat.set_room_names(vec!["서연".to_string(), "예준".to_string()]);
         let rows: Vec<String> = nodes_block(&chat, "Ann", 30).iter().map(text_of).collect();
-        assert_eq!(rows[1], "YOU Ann, 서연, 예준", "one row: you, then the people in the room");
+        assert_eq!(rows[1], format!("{} Ann, 서연, 예준", t("screen.you", &[])), "one row: you, then the people in the room");
         assert_eq!(rows.len(), 2);
         chat.stop_relay();
         let rows: Vec<String> = nodes_block(&chat, "Ann", 30).iter().map(text_of).collect();
-        assert_eq!(rows[1], "YOU Ann", "the names are dropped when the relay stops");
+        assert_eq!(rows[1], format!("{} Ann", t("screen.you", &[])), "the names are dropped when the relay stops");
     }
 
 
@@ -378,8 +378,8 @@ mod tests {
         let peer = |name: &str| Peer { id: name.into(), name: name.into(), ip: "10.0.0.5".into(), port: 1, seen: Instant::now(), key: None };
         chat.peers.lock().unwrap().extend([peer("Bob"), peer("Cy")]);
         let rows: Vec<String> = nodes_block(&chat, "Ann", 30).iter().map(text_of).collect();
-        assert_eq!(rows[0], "CONNECTED NODES");
-        assert_eq!(rows[1], "YOU Ann");
+        assert_eq!(rows[0], t("screen.nodes_title", &[]));
+        assert_eq!(rows[1], format!("{} Ann", t("screen.you", &[])));
         assert!(rows[2].starts_with("Bob (10.0.0.5)") && rows[3].starts_with("Cy (10.0.0.5)"), "{rows:?}");
         // Few rows left: the list keeps its first rows and the last one counts the rest.
         let rows: Vec<String> = nodes_block(&chat, "Ann", 13).iter().map(text_of).collect();
@@ -419,8 +419,8 @@ mod tests {
         let texts: Vec<String> = frame.iter().map(text_of).collect();
         assert_eq!(texts.len(), 20);
         assert!(texts[0].starts_with("▣ HERDR-TALK"), "{}", texts[0]);
-        assert!(texts[2].starts_with("COMMUNICATION LOG"), "{}", texts[2]);
-        assert!(texts[17].starts_with("MESSAGE > "), "the input: {}", texts[17]);
+        assert!(texts[2].starts_with(&t("screen.log_title", &[])), "{}", texts[2]);
+        assert!(texts[17].starts_with(&t("screen.prompt", &[])), "the input: {}", texts[17]);
         assert!(texts[18].ends_with(&t("chat.help_hint", &[])), "the help hint closes the status line: {}", texts[18]);
         assert!(texts[18].contains(&t("tui.tag.ready", &[])), "the connection tag is on the status line: {}", texts[18]);
         assert!(texts[18].contains(&t("mode.local", &[])), "the mode is on the status line: {}", texts[18]);

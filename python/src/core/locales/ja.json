@@ -54,7 +54,7 @@
   "mode.first_run_title": "接続方法を選んでください",
   "mode.timeout_hint": "{n}秒後にローカルモードで開始します",
   "relay.not_sent": "relay: 未接続のため relay では送信しませんでした",
-  "settings.setup_code": "Setup code",
+  "settings.setup_code": "セットアップコード",
   "settings.code_working": "設定コードを確認中...",
   "settings.code_ok": "設定コードを確認し保存しました: 残りを入力し、最後の行で Enter",
   "settings.ctrl_s_only_code": "F2 は設定コードの行でのみ使えます",
@@ -109,5 +109,11 @@
   "rejoin.done": "除外した相手を再び受け付けます。{seconds} 秒以内に /join してください。",
   "help.rejoin": "  /rejoin         除外した相手を再び受け付ける",
   "lang.not_saved": "言語はこの実行の間だけ変わります（設定フォルダなし）",
-  "first.lan_hint": "BASE STATION を選ぶと、同じネットワークの相手を探します。"
+  "first.lan_hint": "BASE STATION を選ぶと、同じネットワークの相手を探します。",
+  "screen.you": "自分",
+  "screen.host_you": "ホスト/自分",
+  "screen.log_title": "通信ログ",
+  "screen.nodes_title": "接続中のノード",
+  "screen.prompt": "メッセージ > ",
+  "status.room_info": "ルームID: {code} · セットアップコード: {setup}"
 }

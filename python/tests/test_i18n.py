@@ -37,5 +37,37 @@ class ActiveLanguageOnlyTest(unittest.TestCase):
         self.assertEqual(i18n.t("no.such.key"), "no.such.key")
 
 
+class LocaleFilesTest(unittest.TestCase):
+    """Every language file has the English keys, no key twice, and no English text copied as a translation."""
+
+    ALLOWED_ENGLISH = {"mode.local", "mode.supabase"}  # mode names stay English on purpose
+
+    def load_pairs(self, language):
+        import json
+
+        def keep(pairs):
+            seen = []
+            for key, _ in pairs:
+                self.assertNotIn(key, seen, f"{language}: {key} appears twice")
+                seen.append(key)
+            return dict(pairs)
+
+        path = i18n.LOCALES_DIR / f"{language}.json"
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=keep)
+
+    def test_every_language_has_the_english_keys_and_no_key_twice(self):
+        english = self.load_pairs("en")
+        for language in i18n.SUPPORTED:
+            self.assertEqual(set(self.load_pairs(language)), set(english), language)
+
+    def test_no_translation_is_the_english_text_copied(self):
+        english = self.load_pairs("en")
+        for language in i18n.SUPPORTED[1:]:
+            for key, value in self.load_pairs(language).items():
+                if key in self.ALLOWED_ENGLISH or "[" in value:
+                    continue
+                self.assertNotEqual(value, english[key], f"{language}: {key} is the English text copied")
+
+
 if __name__ == "__main__":
     unittest.main()

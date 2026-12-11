@@ -213,7 +213,7 @@ def screen_frame(lines, status, typed, cols, rows, overlay=None, nodes=(), mode=
     head = head[:-len(version)] + f"{MUTED}{version}" if head.endswith(version) else head  # the app name is green, the version grey
     put(1, f"{ACCENT}{head}")
     put(2, f"{BORDER}{relay_form.divider(cols)}")
-    put(3, f"{ACCENT}COMMUNICATION LOG")
+    put(3, f"{ACCENT}{t('screen.log_title')}")
     for index in range(area):
         if index < len(visible):
             put(index + 4, visible[index])
@@ -225,13 +225,14 @@ def screen_frame(lines, status, typed, cols, rows, overlay=None, nodes=(), mode=
         text = fit(text, cols - 1)
         put(area + 4 - len(shown) + index, f"{relay_form.OVERLAY}{text}{' ' * (cols - 1 - char_width(text))}")
     top = 4 + area
-    put(top, f"{ACCENT}CONNECTED NODES")
+    put(top, f"{ACCENT}{t('screen.nodes_title')}")
     for index, person in enumerate(people):
         put(top + 1 + index, f"{MUTED if index == 0 else TEXT}{fit(person, cols - 1)}")
     put(top + block, f"{BORDER}{relay_form.divider(cols)}")
-    shown_typed = tail(typed, cols - 13)
+    prompt = t("screen.prompt")
+    shown_typed = tail(typed, cols - char_width(prompt) - 3)
     typed_shown = f"{ACCENT}{shown_typed}_" if typed else f"{MUTED}{t('chat.input_hint')}"
-    put(rows - 2, f"{ACCENT}MESSAGE > {typed_shown}")
+    put(rows - 2, f"{ACCENT}{prompt}{typed_shown}")
     # The status row ends with the tag and the key hint for the help box (Ctrl+H opens it); the status text is cut to fit.
     hint = t("status.help_hint")
     tag = tag or relay_form.TAG
@@ -244,7 +245,7 @@ def screen_frame(lines, status, typed, cols, rows, overlay=None, nodes=(), mode=
     footer = fit(relay_form.FOOTER, cols - 1)
     put(rows, f"{' ' * (cols - 1 - char_width(footer))}{MUTED}{footer}")
     # The real cursor goes to the `_` on the input line (the frame's last write is the footer row, so it would sit there).
-    cursor_col = 1 + char_width("MESSAGE > ") + char_width(shown_typed)
+    cursor_col = 1 + char_width(prompt) + char_width(shown_typed)
     return "".join(out) + f"\x1b[{rows - 2};{cursor_col}H\x1b[?25h"
 
 
